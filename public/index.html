@@ -337,7 +337,7 @@ function DEFAULTS(){ return {
     selesai:{tgl:'2025-12-19',no:''},
     tagihan:{tgl:'2025-12-19',no:''}
   },
-  bayar:{ fisik:'' },
+  bayar:{ fisik:'', pph22Pct:'', pph23Pct:'2' },
   misc:{ penawaranNo:'', tagihKota:'', kuitansiNo:'', kuitansiAkun:'1705.994.001.001.C.523111', kuitansiLsNo:'', kuitansiLsAkun:'523121' },
   cetak:{ sel:{sprint:1,hps1:1,hps:1,pakta:1,und:1,penawaran:1,rab:1,eva:1,klar:1,lamp:1,tetap:1,peng:1,spk:1,rabspk:1,bapp:1,bast:1,bap:1,tagih:1,kuitansi:1,kuitansiLs:1} },
   ref: seedRef(),
@@ -454,10 +454,13 @@ function C(){
   const fisik=(S.bayar.fisik===''||S.bayar.fisik===null||S.bayar.fisik===undefined)?(kontrak-um):num(S.bayar.fisik);
   const fisikDpp=fisik/(1+ppn), ppnFisik=fisik-fisikDpp;
   const totalBayar=um+fisik, sisa=kontrak-totalBayar;
+  const pph22=(S.bayar.pph22Pct===''||S.bayar.pph22Pct===null||S.bayar.pph22Pct===undefined)?0:num(S.bayar.pph22Pct)/100*negoDpp;
+  const pph23=(S.bayar.pph23Pct===''||S.bayar.pph23Pct===null||S.bayar.pph23Pct===undefined)?0:num(S.bayar.pph23Pct)/100*negoDpp;
+  const terimaBersih=fisik-pph22-pph23;
   // skala proporsional harga nego utk RAB-SPK
   const scale=rabDpp>0? negoDpp/rabDpp : 1;
-  return {ppn,rows,rabDpp,rabPpn,rabTotal,rabBulat,negoDpp,klarPpn,klarTotal,kontrak,um,umDpp,ppnUm,retensi,fisik,fisikDpp,ppnFisik,totalBayar,sisa,scale,
-    terb:{ rab:terbilangRp(rabBulat), kontrak:terbilangRp(kontrak), fisik:terbilangRp(Math.round(fisik)) }};
+  return {ppn,rows,rabDpp,rabPpn,rabTotal,rabBulat,negoDpp,klarPpn,klarTotal,kontrak,um,umDpp,ppnUm,retensi,fisik,fisikDpp,ppnFisik,totalBayar,sisa,scale,pph22,pph23,terimaBersih,
+    terb:{ rab:terbilangRp(rabBulat), kontrak:terbilangRp(kontrak), fisik:terbilangRp(Math.round(fisik)), bersih:terbilangRp(Math.round(terimaBersih)) }};
 }
 
 /* ============================================================
@@ -546,7 +549,9 @@ const SECTIONS=[
    {p:'misc.kuitansiNo',l:'Nomor bukti kuitansi UP',t:'text'},
    {p:'misc.kuitansiAkun',l:'Kode akun kuitansi UP',t:'text'},
    {p:'misc.kuitansiLsNo',l:'Nomor bukti kuitansi LS',t:'text'},
-   {p:'misc.kuitansiLsAkun',l:'Kode akun kuitansi LS',t:'text'}
+   {p:'misc.kuitansiLsAkun',l:'Kode akun kuitansi LS',t:'text'},
+   {p:'bayar.pph22Pct',l:'PPh 22 ditanggung (%) — kosongkan jika tidak ada',t:'num'},
+   {p:'bayar.pph23Pct',l:'PPh 23 ditanggung (%) — kosongkan jika tidak ada',t:'num',hint:'PPh 23 umumnya 2% dari DPP (jasa); PPh 22 bervariasi. Angka potong = % × DPP'}
  ]}
 ];
 
@@ -1876,9 +1881,10 @@ function docKuitansiLs(c){
   </div>
   <table class="tb" style="margin-top:8px"><tbody>
   <tr><td style="width:40%">Nilai tagihan (bruto)</td><td style="width:150px" class="r">${fmtRp(c.fisik)},-</td></tr>
-  <tr><td>PPN dipungut PPTK</td><td class="r">${fmtRp(c.ppnFisik)},-</td></tr>
-  <tr><td>PPh 23/22 (menurut bukti potong)</td><td class="r">&nbsp;</td></tr>
-  <tr class="tot"><td>Jumlah diterima bersih di rekening</td><td class="r">${fmtRp(c.fisik-c.ppnFisik)},-</td></tr>
+  <tr><td>PPh 22 (${esc(num(S.bayar.pph22Pct)||0)}% × DPP) — bukti potong PPh 22</td><td class="r">${fmtRp(c.pph22)},-</td></tr>
+  <tr><td>PPh 23 (${esc(num(S.bayar.pph23Pct)||0)}% × DPP) — bukti potong PPh 23</td><td class="r">${fmtRp(c.pph23)},-</td></tr>
+  <tr class="tot"><td>Jumlah diterima bersih di rekening penyedia</td><td class="r">${fmtRp(c.terimaBersih)},-</td></tr>
+  <tr><td colspan="2"><b>TERBILANG&nbsp;:</b> ${esc(c.terb.bersih)}</td></tr>
   </tbody></table>
   ${kv('Dibayarkan melalui','Mekanisme LS (Sistem Lis) atas perintah '+esc(S.proyek.satker))}
   ${kv('Rekening','<b>'+esc(S.pihak.penBank)+'</b> No. <b>'+esc(S.pihak.penRek)+'</b> a.n. '+esc(S.pihak.penNama))}
@@ -1940,5 +1946,5 @@ function init(){
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b56570aaa54ad3',t:'MTc5NzUwNDkzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b56570aaa54ad3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b56ea99ea2e793',t:'MTc5NzUwNTMxMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b56ea99ea2e793',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
