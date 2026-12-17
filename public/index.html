@@ -357,14 +357,18 @@ function normalize(st){ const d=DEFAULTS(); const out=JSON.parse(JSON.stringify(
 }
 let S=(function(){ const raw=lsGet(); if(raw){ try{ return normalize(JSON.parse(raw)); }catch(e){} } return DEFAULTS(); })();
 
-let saveTimer=null;
+let saveTimer=null, LAST_OK=true;
 function saveSoon(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveNow,400); }
+function updateStatus(){
+  const st=$('#statusTxt'); if(!st) return;
+  const srv=API_OK?(' · Server: '+SRV_COUNT+' proyek'):' · Server: ✕';
+  st.textContent = LAST_OK ? ('Tersimpan otomatis '+new Date().toLocaleTimeString('id-ID')+srv) : ('Mode pratinjau: penyimpanan browser tidak tersedia'+srv);
+}
 function saveNow(){
   S.meta.disimpan=new Date().toISOString();
   const ok=lsSet(JSON.stringify(S));
-  const st=$('#statusTxt');
-  const srv=API_OK?(' · Server: '+SRV_COUNT+' proyek'):' · Server: ✕';
-  if(st){ st.textContent = ok ? ('Tersimpan otomatis '+new Date().toLocaleTimeString('id-ID')+srv) : ('Mode pratinjau: penyimpanan browser tidak tersedia'+srv); }
+  LAST_OK=ok;
+  updateStatus();
 }
 function getPath(p){ return p.split('.').reduce((o,k)=>o&&o[k],S); }
 function setPath(p,v){ const ks=p.split('.'); let o=S; for(let i=0;i<ks.length-1;i++){ o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
@@ -375,7 +379,8 @@ function srvUi(){ const show=API_OK?'':'none';
   $('#btnCloudSave').style.display=show; $('#btnCloudLoad').style.display=show;
   $('#cloudSel').style.display=show; $('#btnCloudRefresh').style.display=show;
   const st=$('#srvTxt'); st.style.display=API_OK?'':'none';
-  st.title='Endpoint: '+location.origin+'/api/projects'; }
+  st.title='Endpoint: '+location.origin+'/api/projects';
+  updateStatus(); }
 async function apiCheck(){ try{ const r=await fetch('/api/projects',{cache:'no-store'}); API_OK=r.ok; }catch(e){ API_OK=false; }
   srvUi(); if(API_OK){ apiList(); } return API_OK; }
 async function apiList(){ try{
@@ -384,11 +389,13 @@ async function apiList(){ try{
   const j=await r.json();
   const arr=Array.isArray(j)?j:(j&&j.results)||[];
   SRV_COUNT=arr.length;
+  updateStatus();
   const sel=$('#cloudSel'), st=$('#srvTxt');
   st.textContent='Server: '+arr.length+' proyek';
   sel.innerHTML='<option value="">— pilih proyek di server ('+arr.length+') —</option>'+
     arr.map(p=>`<option value="${esc(p.id)}">${esc(p.nama||p.id)} · ${esc((p.updated_at||'').slice(0,16).replace('T',' '))}</option>`).join('');
 }catch(e){ const st=$('#srvTxt'); if(st) st.textContent='Server: gagal ('+e.message+')';
+  updateStatus();
   toast('Gagal ambil daftar server: '+e.message); } }
 async function apiSave(){ try{
   const r=await fetch('/api/projects/'+encodeURIComponent(S.meta.id),{method:'PUT',headers:{'Content-Type':'application/json'},
@@ -1813,5 +1820,5 @@ function init(){
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b532d41f63da32',t:'MTc5NzUwMjg2MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b532d41f63da32',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b545a458b4aa09',t:'MTc5NzUwMzYzMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b545a458b4aa09',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
