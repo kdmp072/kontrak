@@ -1,0 +1,19 @@
+name = "kontrak"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "."
+
+# ============================================================
+# DATABASE D1  —  nama database: kontrak-db
+# Langkah membuat (sekali saja), salin-tempel di terminal:
+#
+#   npx wrangler d1 create kontrak-db
+#
+# Setelah itu Cloudflare menampilkan "database_id" seperti:
+#   database_id = "a1b2c3d4-5678-90ab-cdef-1234567890ab"
+# Salin ID itu dan GANTI tulisan "GANTI-DENGAN-ID-D1-ANDA" di bawah.
+# ============================================================
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kontrak-db"
+database_id = "62f566af-81cd-4ed8-b143-bcf437d3e359"
