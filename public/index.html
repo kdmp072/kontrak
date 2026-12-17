@@ -179,10 +179,8 @@ ol.num li,ul.sub li,.pasal,.terb{page-break-inside:avoid;break-inside:avoid}
   <span class="st" id="statusTxt"></span>
   <span class="sp"></span>
   <span id="srvTxt" style="display:none;font-size:11px;opacity:.95;white-space:nowrap" title=""></span>
-  <select id="cloudSel" title="Proyek di server — pilih langsung untuk membuka"></select>
-  <button class="btn ghost" id="btnCloudRefresh" style="display:none" title="Segarkan daftar proyek di server">🔄</button>
-  <button class="btn ghost" id="btnCloudSave" style="display:none">Simpan ke Server</button>
-  <button class="btn ghost" id="btnCloudLoad" style="display:none">Muat dari Server</button>
+  <button class="btn ghost" id="btnProjects" style="display:none">📂 Proyek</button>
+  <button class="btn ghost" id="btnCloudSave" style="display:none">💾 Simpan ke Server</button>
   <button class="btn" id="btnExport">Export JSON</button>
   <button class="btn" id="btnImport">Import JSON</button>
   <button class="btn warn" id="btnReset">Reset</button>
@@ -203,6 +201,16 @@ ol.num li,ul.sub li,.pasal,.terb{page-break-inside:avoid;break-inside:avoid}
 </div>
 <div id="print-root"></div>
 <div id="modal" class="modal"><div class="mbox"><h5 id="mTitle"></h5><input type="text" id="mInput"><div class="mrow"><button type="button" class="btn" id="mCancel" style="background:#f1f5f9;color:#334155">Batal</button><button type="button" class="btn" id="mOk">OK</button></div></div></div>
+<div id="pmModal" class="modal"><div class="mbox" style="width:min(680px,94vw)">
+  <h5 style="font-size:14px">📂 Proyek</h5>
+  <div style="display:flex;gap:8px;align-items:center;margin:6px 0 10px;flex-wrap:wrap">
+    <button type="button" class="mini" id="pmNew">＋ Proyek Baru</button>
+    <input type="text" id="pmSearch" placeholder="Cari nama proyek…" style="flex:1;min-width:160px">
+    <button type="button" class="mini" id="pmRefresh" title="Segarkan">🔄</button>
+  </div>
+  <div id="pmBody" style="max-height:55vh;overflow-y:auto"></div>
+  <div class="mrow"><button type="button" class="btn" id="pmClose" style="background:#f1f5f9;color:#334155">Tutup</button></div>
+</div></div>
 <div id="toast"></div>
 
 <script>
@@ -355,6 +363,7 @@ function normalize(st){ const d=DEFAULTS(); const out=JSON.parse(JSON.stringify(
   if(st&&Array.isArray(st.saved)) out.saved=st.saved;
   return out;
 }
+const BOOT_HAD_DATA=!!lsGet();
 let S=(function(){ const raw=lsGet(); if(raw){ try{ return normalize(JSON.parse(raw)); }catch(e){} } return DEFAULTS(); })();
 
 let saveTimer=null, LAST_OK=true;
@@ -376,27 +385,22 @@ function setPath(p,v){ const ks=p.split('.'); let o=S; for(let i=0;i<ks.length-1
 /* --- Cloudflare D1 (opsional): aktif bila /api/projects tersedia --- */
 let API_OK=false, SRV_COUNT=0;
 function srvUi(){ const show=API_OK?'':'none';
-  $('#btnCloudSave').style.display=show; $('#btnCloudLoad').style.display=show;
-  $('#cloudSel').style.display=show; $('#btnCloudRefresh').style.display=show;
+  $('#btnCloudSave').style.display=show; $('#btnProjects').style.display=show;
   const st=$('#srvTxt'); st.style.display=API_OK?'':'none';
   st.title='Endpoint: '+location.origin+'/api/projects';
   updateStatus(); }
 async function apiCheck(){ try{ const r=await fetch('/api/projects',{cache:'no-store'}); API_OK=r.ok; }catch(e){ API_OK=false; }
-  srvUi(); if(API_OK){ apiList(); } return API_OK; }
+  srvUi(); if(API_OK){ await apiList(); } return API_OK; }
 async function apiList(){ try{
   const r=await fetch('/api/projects',{cache:'no-store'});
   if(!r.ok) throw new Error('HTTP '+r.status);
   const j=await r.json();
   const arr=Array.isArray(j)?j:(j&&j.results)||[];
   SRV_COUNT=arr.length;
+  const st=$('#srvTxt'); if(st) st.textContent='Server: '+arr.length+' proyek';
   updateStatus();
-  const sel=$('#cloudSel'), st=$('#srvTxt');
-  st.textContent='Server: '+arr.length+' proyek';
-  sel.innerHTML='<option value="">— pilih proyek di server ('+arr.length+') —</option>'+
-    arr.map(p=>`<option value="${esc(p.id)}">${esc(p.nama||p.id)} · ${esc((p.updated_at||'').slice(0,16).replace('T',' '))}</option>`).join('');
 }catch(e){ const st=$('#srvTxt'); if(st) st.textContent='Server: gagal ('+e.message+')';
-  updateStatus();
-  toast('Gagal ambil daftar server: '+e.message); } }
+  updateStatus(); } }
 async function apiSave(){ try{
   const r=await fetch('/api/projects/'+encodeURIComponent(S.meta.id),{method:'PUT',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({nama:(S.proyek.nama||'Proyek').slice(0,120), data:JSON.stringify(S)})});
@@ -734,14 +738,57 @@ async function fillSrvTable(){
     tb.innerHTML=arr.length? arr.map(p=>`<tr><td>${esc(p.nama||p.id)}</td><td class="small">${esc((p.updated_at||'').slice(0,16).replace('T',' '))}</td><td><button type="button" class="mini" data-open-srv="${esc(p.id)}">Buka</button> <button type="button" class="mini danger" data-del-srv="${esc(p.id)}">✕</button></td></tr>`).join('') : '<tr><td colspan="3" style="color:#94a3b8">Belum ada proyek di server — pakai tombol "Simpan ke Server" di bar atas</td></tr>';
   }catch(e){ tb.innerHTML=`<tr><td colspan="3" style="color:#b91c1c">Gagal memuat daftar server: ${esc(e.message)}</td></tr>`; }
 }
-async function delServer(id){
+async function delServer(id,cb){
   confirmAsk('Hapus proyek ini dari server (D1)? Tindakan ini tidak bisa dibatalkan.', async ()=>{
     try{
       const r=await fetch('/api/projects/'+encodeURIComponent(id),{method:'DELETE'});
       if(!r.ok) throw new Error('HTTP '+r.status);
       toast('Proyek dihapus dari server');
-      apiList(); if(CURTAB==='saved'){ buildForm(); }
+      apiList();
+      if(cb) cb(); else if(CURTAB==='saved'){ buildForm(); }
     }catch(e){ toast('Gagal hapus di server: '+e.message); }
+  });
+}
+
+/* ===== MANAJER PROYEK (dialog 📂 Proyek) ===== */
+async function openProjMgr(){ $('#pmModal').classList.add('on'); $('#pmSearch').value=''; await pmRender(); }
+async function pmRender(){
+  const body=$('#pmBody');
+  const q=($('#pmSearch').value||'').toLowerCase();
+  let srvHtml='';
+  if(API_OK){
+    try{
+      const r=await fetch('/api/projects',{cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const j=await r.json(); const arr=Array.isArray(j)?j:(j&&j.results)||[];
+      SRV_COUNT=arr.length; updateStatus();
+      const hit=arr.filter(p=>((p.nama||p.id||'').toLowerCase().includes(q)));
+      srvHtml=`<h6 style="margin:2px 0 4px;font-size:12px;color:#115e59">☁ Proyek di Server (D1) — ${arr.length}</h6>
+      <table class="libt"><thead><tr><th>Nama Proyek</th><th style="width:120px">Diperbarui</th><th style="width:130px">Aksi</th></tr></thead><tbody>
+      ${hit.map(p=>`<tr><td>${esc(p.nama||p.id)}</td><td class="small">${esc((p.updated_at||'').slice(0,16).replace('T',' '))}</td><td><button type="button" class="mini" data-pm-open="${esc(p.id)}">Buka</button> <button type="button" class="mini danger" data-pm-del="${esc(p.id)}">✕</button></td></tr>`).join('')||'<tr><td colspan="3" style="color:#94a3b8">'+(arr.length?'Tidak ada yang cocok dengan pencarian':'Belum ada — isi data lalu tekan "💾 Simpan ke Server" di bar atas')+'</td></tr>'}
+      </tbody></table>`;
+    }catch(e){ srvHtml=`<div class="hint" style="color:#b91c1c">Gagal memuat daftar server: ${esc(e.message)} — cek koneksi/URL, atau tekan 🔄 untuk ulang.</div>`; }
+  } else {
+    srvHtml=`<div class="hint" style="color:#78350f">Server (D1) tidak terjangkau dari halaman ini. Buka aplikasi lewat URL deployed (https://…) agar proyek server muncul. Sementara ini hanya snapshot lokal yang tersedia.</div>`;
+  }
+  const rows=(S.saved||[]).filter(s=>((s.nama||'').toLowerCase().includes(q)));
+  const locHtml=`<h6 style="margin:14px 0 4px;font-size:12px;color:#115e59">🗄 Snapshot di Browser Ini — ${rows.length}</h6>
+  <table class="libt"><thead><tr><th>Nama Proyek</th><th style="width:120px">Disimpan</th><th style="width:130px">Aksi</th></tr></thead><tbody>
+  ${rows.map(s=>`<tr><td>${esc(s.nama)}</td><td class="small">${esc((s.ts||'').slice(0,16).replace('T',' '))}</td><td><button type="button" class="mini" data-pm-loc="${esc(s.id)}">Buka</button> <button type="button" class="mini danger" data-pm-delloc="${esc(s.id)}">✕</button></td></tr>`).join('')||'<tr><td colspan="3" style="color:#94a3b8">Belum ada snapshot — buat dari tab 🗄 Tersimpan</td></tr>'}
+  </tbody></table>`;
+  body.innerHTML=srvHtml+locHtml;
+  body.querySelectorAll('[data-pm-open]').forEach(b=>b.onclick=()=>{ $('#pmModal').classList.remove('on'); apiLoad(b.dataset.pmOpen); });
+  body.querySelectorAll('[data-pm-del]').forEach(b=>b.onclick=()=>delServer(b.dataset.pmDel, pmRender));
+  body.querySelectorAll('[data-pm-loc]').forEach(b=>b.onclick=()=>{ $('#pmModal').classList.remove('on'); openSnapshot(b.dataset.pmLoc); });
+  body.querySelectorAll('[data-pm-delloc]').forEach(b=>b.onclick=()=>delSnapshot(b.dataset.pmDelloc, pmRender));
+}
+function newProject(){
+  confirmAsk('Mulai proyek baru? Perubahan yang belum disimpan (ke server / snapshot / Export JSON) akan hilang.', ()=>{
+    const ref=S.ref, saved=S.saved;
+    S=DEFAULTS(); S.ref=ref; S.saved=saved; S.meta.id='p'+Date.now();
+    CURTAB='proyek'; rebuildAll(); saveNow();
+    $('#pmModal').classList.remove('on');
+    toast('Proyek baru siap — referensi tetap tersedia');
   });
 }
 
@@ -754,6 +801,7 @@ function buildForm(){
   body.innerHTML=`<section class="card open"><h3>❓ Cara Pakai<div class="car">▶</div></h3><div class="f">
     <div class="hint" style="font-size:11.5px;line-height:1.55;color:#334155">
     1. Isi <b>Data Proyek</b>, <b>Para Pihak</b>, <b>Nilai</b>, <b>Rincian</b>, dan <b>Register Dokumen</b> — atau pilih cepat dari kotak <b>📚 Referensi</b>.<br>
+    1a. Tombol <b>📂 Proyek</b> di bar atas: melihat/membuka semua proyek (server & snapshot) dan <b>＋ Proyek Baru</b> untuk mulai proyek baru.<br>
     2. Semua dokumen di kanan langsung terisi otomatis — klik judulnya untuk melihat.<br>
     3. Centang dokumen yang ingin dicetak lalu tombol <b>Cetak Terpilih</b> (target: A4).<br>
     4. Tab <b>📚 Referensi</b>: simpan satker/pejabat/penyedia/template agar bisa dipilih kembali kapan saja. Tab <b>🗄 Tersimpan</b>: snapshot tiap proyek. Data tersimpan otomatis + Export JSON; setelah di-hosting (D1) tombol <b>Simpan/Muat ke Server</b> aktif.</div>
@@ -1230,11 +1278,12 @@ $('#btnPrintOne').onclick=()=>printDocs([ACTIVE]);
 $('#btnWordSel').onclick=()=>exportWord(DOCS.filter(d=>S.cetak.sel[d.id]).map(d=>d.id));
 $('#btnWordOne').onclick=()=>exportWord([ACTIVE]);
 $('#btnCloudSave').onclick=apiSave;
-$('#btnCloudRefresh').onclick=()=>{ apiList(); toast('Daftar proyek server disegarkan'); };
-$('#cloudSel').addEventListener('change',()=>{ const id=$('#cloudSel').value; if(id) apiLoad(id); });
-$('#btnCloudLoad').onclick=()=>{ const id=$('#cloudSel').value;
-  if(!id){ apiList(); toast('Pilih proyek pada daftar di sebelah kiri — begitu dipilih langsung terbuka'); return; }
-  apiLoad(id); };
+$('#btnProjects').onclick=openProjMgr;
+$('#pmClose').onclick=()=>$('#pmModal').classList.remove('on');
+$('#pmRefresh').onclick=pmRender;
+$('#pmSearch').addEventListener('input',pmRender);
+$('#pmNew').onclick=newProject;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('#modal').classList.remove('on'); $('#pmModal').classList.remove('on'); MCB=null; } });
 
 /* ===== Modal (pengganti prompt/confirm agar aman di semua konteks) ===== */
 let MCB=null;
@@ -1848,10 +1897,11 @@ function bindFormOnce(){
 }
 function init(){
   buildForm(); renderItems(); renderJadwal(); buildList(); refresh(false);
-  saveNow(); apiCheck();
+  saveNow();
+  apiCheck().then(()=>{ if(API_OK && !BOOT_HAD_DATA && SRV_COUNT>0){ openProjMgr(); toast('Pilih proyek untuk dibuka, atau ＋ Proyek Baru'); } });
 }
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b54d302adc4573',t:'MTc5NzUwMzk0MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b54d302adc4573',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b5584e2fc89d72',t:'MTc5NzUwNDM5Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b5584e2fc89d72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
