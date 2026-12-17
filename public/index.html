@@ -1879,7 +1879,6 @@ function docKuitansiLs(c){
     ${kv('AKUN',esc(S.misc.kuitansiLsAkun||'-'))}
   </div></div>
   <div class="doc-title" style="font-size:16pt;letter-spacing:6px;margin-top:24px">K U I T A N S I&nbsp;&nbsp;( L S )</div>
-  <div class="center small">Kuitansi pembayaran Langsung (LS) — diterima langsung di rekening penyedia; bukan pengeluaran atas persediaan</div>
   <div style="margin-top:16px">
   ${kv('Sudah terima dari','Kuasa Pengguna Anggaran / Pejabat Pembuat Komitmen <b>'+esc(S.proyek.satker)+'</b>')}
   ${kv('Jumlah Uang','Rp <b>'+fmtRp(c.fisik)+',-</b>')}
@@ -1899,7 +1898,6 @@ function docKuitansiLs(c){
   <div class="noline" style="margin-top:26px"><div style="min-width:45%">${esc(S.proyek.kota||'')}, ${fmtTgl(tg.tgl)}</div><div style="min-width:45%">&nbsp;</div></div>
   ${sigRow([{top:'Hormat Kami,',j:'<b>'+esc(p.penNama)+'</b>',n:p.penDirektur,sub:'Direktur'},{j:'Mengetahui/Menyetujui,<br>Pejabat Pembuat Komitmen',n:p.ppkNama,nip:p.ppkNip}])}
   ${sigRow([{j:'Barang/pekerjaan tersebut telah diterima/diselesaikan dengan lengkap dan baik<br><br>Pegawai/Pejabat Pemeriksa Barang',n:p.terimaNama,nip:p.terimaNip},{top:'&nbsp;'}])}
-  <div class="center small" style="margin-top:14px">Bukti pembayaran ini merupakan lampiran SPP/SPM LS — pembayaran diterima langsung di rekening penyedia di atas.</div>
   </div>`;
 }
 
@@ -1954,5 +1952,5 @@ function init(){
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b5ac51dfd77d69',t:'MTc5NzUwNzgzNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b5ac51dfd77d69',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b5b6056ab21333',t:'MTc5NzUwODIzNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b5b6056ab21333',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
