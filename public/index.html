@@ -338,8 +338,8 @@ function DEFAULTS(){ return {
     tagihan:{tgl:'2025-12-19',no:''}
   },
   bayar:{ fisik:'' },
-  misc:{ penawaranNo:'', tagihKota:'', kuitansiNo:'', kuitansiAkun:'1705.994.001.001.C.523111' },
-  cetak:{ sel:{sprint:1,hps1:1,hps:1,pakta:1,und:1,penawaran:1,rab:1,eva:1,klar:1,lamp:1,tetap:1,peng:1,spk:1,rabspk:1,bapp:1,bast:1,bap:1,tagih:1,kuitansi:1} },
+  misc:{ penawaranNo:'', tagihKota:'', kuitansiNo:'', kuitansiAkun:'1705.994.001.001.C.523111', kuitansiLsNo:'', kuitansiLsAkun:'523121' },
+  cetak:{ sel:{sprint:1,hps1:1,hps:1,pakta:1,und:1,penawaran:1,rab:1,eva:1,klar:1,lamp:1,tetap:1,peng:1,spk:1,rabspk:1,bapp:1,bast:1,bap:1,tagih:1,kuitansi:1,kuitansiLs:1} },
   ref: seedRef(),
   saved: []
 };}
@@ -543,8 +543,10 @@ const SECTIONS=[
    {p:'bayar.fisik',l:'Nilai fisik dibayar s/d BAP ini (Rp)',t:'num',hint:'Kosongkan = otomatis sisa kontrak setelah uang muka'},
    {p:'misc.penawaranNo',l:'Nomor surat penawaran penyedia',t:'text'},
    {p:'misc.tagihKota',l:'Kota pada surat tagihan (kosong = kota proyek)',t:'text'},
-   {p:'misc.kuitansiNo',l:'Nomor bukti kuitansi',t:'text'},
-   {p:'misc.kuitansiAkun',l:'Kode akun kuitansi',t:'text'}
+   {p:'misc.kuitansiNo',l:'Nomor bukti kuitansi UP',t:'text'},
+   {p:'misc.kuitansiAkun',l:'Kode akun kuitansi UP',t:'text'},
+   {p:'misc.kuitansiLsNo',l:'Nomor bukti kuitansi LS',t:'text'},
+   {p:'misc.kuitansiLsAkun',l:'Kode akun kuitansi LS',t:'text'}
  ]}
 ];
 
@@ -1798,7 +1800,7 @@ function docTagih(c){
 
 function docKuitansi(c){
   const tg=S.jadwal.tagihan||{}; const p=S.pihak;
-  const bend=p.bendaharaNama?sigRow([{top:'&nbsp;'},{j:'Lunas dibayar tgl ________________<br>Bendahara Pengeluaran',n:p.bendaharaNama}]):'';
+  const bend=sigRow([{top:'&nbsp;'},{j:'Lunas dibayar tgl ________________<br><b>Bendahara Pengeluaran</b>',n:p.bendaharaNama||''}]);
   return `<div class="page">${kopHtml()}
   <div class="right-head"><div style="min-width:55%">
     ${kv('TAHUN ANGGARAN',esc(S.proyek.ta))}
@@ -1854,6 +1856,40 @@ function docPakta(c){
 }
 
 /* ============================================================
+   DOKUMEN: KUITANSI LS (Sistem Lis / pembayaran langsung ke rekening)
+============================================================ */
+function docKuitansiLs(c){
+  const tg=S.jadwal.tagihan||{}; const p=S.pihak;
+  return `<div class="page">${kopHtml()}
+  <div class="right-head"><div style="min-width:55%">
+    ${kv('TAHUN ANGGARAN',esc(S.proyek.ta))}
+    ${kv('NOMOR BUKTI',esc(S.misc.kuitansiLsNo||'-'))}
+    ${kv('AKUN',esc(S.misc.kuitansiLsAkun||'-'))}
+  </div></div>
+  <div class="doc-title" style="font-size:16pt;letter-spacing:6px;margin-top:24px">K U I T A N S I&nbsp;&nbsp;( L S )</div>
+  <div class="center small">Kuitansi pembayaran melalui mekanisme LS (Lis Sistem) — bukan pengeluaran atas persediaan</div>
+  <div style="margin-top:16px">
+  ${kv('Sudah terima dari','Kuasa Pengguna Anggaran / Pejabat Pembuat Komitmen <b>'+esc(S.proyek.satker)+'</b>')}
+  ${kv('Jumlah Uang','Rp <b>'+fmtRp(c.fisik)+',-</b>')}
+  ${kv('Terbilang','<i>'+esc(c.terb.fisik)+'</i>')}
+  ${kv('Untuk Pembayaran','Pembayaran belanja '+esc(S.nilai.lingkup)+' berupa <b>'+esc(S.proyek.nama)+'</b>')}
+  </div>
+  <table class="tb" style="margin-top:8px"><tbody>
+  <tr><td style="width:40%">Nilai tagihan (bruto)</td><td style="width:150px" class="r">${fmtRp(c.fisik)},-</td></tr>
+  <tr><td>PPN dipungut PPTK</td><td class="r">${fmtRp(c.ppnFisik)},-</td></tr>
+  <tr><td>PPh 23/22 (menurut bukti potong)</td><td class="r">&nbsp;</td></tr>
+  <tr class="tot"><td>Jumlah diterima bersih di rekening</td><td class="r">${fmtRp(c.fisik-c.ppnFisik)},-</td></tr>
+  </tbody></table>
+  ${kv('Dibayarkan melalui','Mekanisme LS (Sistem Lis) atas perintah '+esc(S.proyek.satker))}
+  ${kv('Rekening','<b>'+esc(S.pihak.penBank)+'</b> No. <b>'+esc(S.pihak.penRek)+'</b> a.n. '+esc(S.pihak.penNama))}
+  <div class="noline" style="margin-top:26px"><div style="min-width:45%">${esc(S.proyek.kota||'')}, ${fmtTgl(tg.tgl)}</div><div style="min-width:45%">&nbsp;</div></div>
+  ${sigRow([{top:'Hormat Kami,',j:'<b>'+esc(p.penNama)+'</b>',n:p.penDirektur,sub:'Direktur'},{j:'Mengetahui/Menyetujui,<br>Pejabat Pembuat Komitmen',n:p.ppkNama,nip:p.ppkNip}])}
+  ${sigRow([{j:'Barang/pekerjaan tersebut telah diterima/diselesaikan dengan lengkap dan baik<br><br>Pegawai/Pejabat Pemeriksa Barang',n:p.terimaNama,nip:p.terimaNip},{top:'&nbsp;'}])}
+  <div class="center small" style="margin-top:14px">Bukti pembayaran ini merupakan lampiran SPP/SPM LS — pembayaran diterima langsung di rekening penyedia di atas.</div>
+  </div>`;
+}
+
+/* ============================================================
    REGISTRI DOKUMEN & INISIALISASI
 ============================================================ */
 const DOCS=[
@@ -1875,7 +1911,8 @@ const DOCS=[
  {id:'bast',t:'BAST (BA Serah Terima)',f:docBast},
  {id:'bap',t:'BAP (BA Pembayaran)',f:docBap},
  {id:'tagih',t:'Surat Tagihan',f:docTagih},
- {id:'kuitansi',t:'Kuitansi',f:docKuitansi}
+ {id:'kuitansi',t:'Kuitansi UP (Uang Persediaan)',f:docKuitansi},
+ {id:'kuitansiLs',t:'Kuitansi LS (Sistem Lis)',f:docKuitansiLs}
 ];
 
 function bindFormOnce(){
@@ -1903,5 +1940,5 @@ function init(){
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b5584e2fc89d72',t:'MTc5NzUwNDM5Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b5584e2fc89d72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b56570aaa54ad3',t:'MTc5NzUwNDkzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b56570aaa54ad3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
