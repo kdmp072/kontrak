@@ -178,13 +178,16 @@ ol.num li,ul.sub li,.pasal,.terb{page-break-inside:avoid;break-inside:avoid}
   <h1>📄 Kontrak</h1>
   <span class="st" id="statusTxt"></span>
   <span class="sp"></span>
-  <select id="cloudSel" title="Proyek di server"></select>
+  <span id="srvTxt" style="display:none;font-size:11px;opacity:.95;white-space:nowrap" title=""></span>
+  <select id="cloudSel" title="Proyek di server — pilih langsung untuk membuka"></select>
+  <button class="btn ghost" id="btnCloudRefresh" style="display:none" title="Segarkan daftar proyek di server">🔄</button>
   <button class="btn ghost" id="btnCloudSave" style="display:none">Simpan ke Server</button>
   <button class="btn ghost" id="btnCloudLoad" style="display:none">Muat dari Server</button>
   <button class="btn" id="btnExport">Export JSON</button>
   <button class="btn" id="btnImport">Import JSON</button>
   <button class="btn warn" id="btnReset">Reset</button>
   <button class="btn" id="btnPrintSel">🖨 Cetak Terpilih (<span id="cntSel">0</span>)</button>
+  <button class="btn" id="btnWordSel">⬇ Word Terpilih</button>
   <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 </div>
 
@@ -193,7 +196,7 @@ ol.num li,ul.sub li,.pasal,.terb{page-break-inside:avoid;break-inside:avoid}
   <div id="main">
     <nav id="doclist"><h4>Dokumen (centang = ikut dicetak)</h4><div id="dlwrap"></div></nav>
     <div id="preview">
-      <div id="previewbar"><span class="pvtitle" id="pvTitle"></span><button class="btn" id="btnPrintOne">🖨 Cetak Dokumen Ini</button></div>
+      <div id="previewbar"><span class="pvtitle" id="pvTitle"></span><button class="btn" id="btnPrintOne">🖨 Cetak Dokumen Ini</button><button class="btn" id="btnWordOne">⬇ Word</button></div>
       <div id="docpage"></div>
     </div>
   </div>
@@ -360,31 +363,64 @@ function saveNow(){
   S.meta.disimpan=new Date().toISOString();
   const ok=lsSet(JSON.stringify(S));
   const st=$('#statusTxt');
-  if(st){ st.textContent = ok ? ('Tersimpan otomatis '+new Date().toLocaleTimeString('id-ID')) : 'Mode pratinjau: penyimpanan browser tidak tersedia (data ada di memori)'; }
+  const srv=API_OK?(' · Server: '+SRV_COUNT+' proyek'):' · Server: ✕';
+  if(st){ st.textContent = ok ? ('Tersimpan otomatis '+new Date().toLocaleTimeString('id-ID')+srv) : ('Mode pratinjau: penyimpanan browser tidak tersedia'+srv); }
 }
 function getPath(p){ return p.split('.').reduce((o,k)=>o&&o[k],S); }
 function setPath(p,v){ const ks=p.split('.'); let o=S; for(let i=0;i<ks.length-1;i++){ o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
 
 /* --- Cloudflare D1 (opsional): aktif bila /api/projects tersedia --- */
-let API_OK=false;
+let API_OK=false, SRV_COUNT=0;
+function srvUi(){ const show=API_OK?'':'none';
+  $('#btnCloudSave').style.display=show; $('#btnCloudLoad').style.display=show;
+  $('#cloudSel').style.display=show; $('#btnCloudRefresh').style.display=show;
+  const st=$('#srvTxt'); st.style.display=API_OK?'':'none';
+  st.title='Endpoint: '+location.origin+'/api/projects'; }
 async function apiCheck(){ try{ const r=await fetch('/api/projects',{cache:'no-store'}); API_OK=r.ok; }catch(e){ API_OK=false; }
-  $('#btnCloudSave').style.display=API_OK?'':'none'; $('#btnCloudLoad').style.display=API_OK?'':'none';
-  if(API_OK){ apiList(); } return API_OK; }
-async function apiList(){ try{ const r=await fetch('/api/projects',{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
-  const sel=$('#cloudSel'); sel.style.display=''; sel.innerHTML='<option value="">— pilih proyek server —</option>'+
-    (j||[]).map(p=>`<option value="${esc(p.id)}">${esc(p.nama||p.id)} · ${esc((p.updated_at||'').slice(0,16).replace('T',' '))}</option>`).join('');
-}catch(e){} }
+  srvUi(); if(API_OK){ apiList(); } return API_OK; }
+async function apiList(){ try{
+  const r=await fetch('/api/projects',{cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  const arr=Array.isArray(j)?j:(j&&j.results)||[];
+  SRV_COUNT=arr.length;
+  const sel=$('#cloudSel'), st=$('#srvTxt');
+  st.textContent='Server: '+arr.length+' proyek';
+  sel.innerHTML='<option value="">— pilih proyek di server ('+arr.length+') —</option>'+
+    arr.map(p=>`<option value="${esc(p.id)}">${esc(p.nama||p.id)} · ${esc((p.updated_at||'').slice(0,16).replace('T',' '))}</option>`).join('');
+}catch(e){ const st=$('#srvTxt'); if(st) st.textContent='Server: gagal ('+e.message+')';
+  toast('Gagal ambil daftar server: '+e.message); } }
 async function apiSave(){ try{
   const r=await fetch('/api/projects/'+encodeURIComponent(S.meta.id),{method:'PUT',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({nama:(S.proyek.nama||'Proyek').slice(0,120), data:JSON.stringify(S)})});
   if(!r.ok) throw new Error('HTTP '+r.status); toast('Tersimpan ke server (D1) ✔'); apiList();
 }catch(e){ toast('Gagal simpan ke server: '+e.message); } }
+/* referensi & snapshot dari server digabung dengan milik lokal (union by id) */
+function mergeServerExtras(st){
+  const out={};
+  if(st&&st.ref){ out.ref={};
+    for(const k of ['satker','pejabat','penyedia','rincian']){
+      const loc=Array.isArray(S.ref&&S.ref[k])?S.ref[k]:[];
+      const srv=Array.isArray(st.ref[k])?st.ref[k]:[];
+      const seen=new Set(loc.map(x=>x&&x.id));
+      out.ref[k]=loc.concat(srv.filter(x=>x&&x.id&&!seen.has(x.id)));
+    } }
+  const locSaved=Array.isArray(S.saved)?S.saved:[];
+  const srvSaved=st&&Array.isArray(st.saved)?st.saved:[];
+  const seen2=new Set(locSaved.map(x=>x&&x.id));
+  out.saved=locSaved.concat(srvSaved.filter(x=>x&&x.id&&!seen2.has(x.id)));
+  return Object.assign({}, st||{}, out);
+}
 async function apiLoad(id){ try{
-  const r=await fetch('/api/projects/'+encodeURIComponent(id),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
-  const j=await r.json(); const st=typeof j.data==='string'?JSON.parse(j.data):j.data;
-  const curRef=S.ref, curSaved=S.saved;
-  S=normalize(st); S.ref=curRef; S.saved=curSaved;
-  rebuildAll(); saveNow(); toast('Proyek dimuat dari server ✔');
+  const r=await fetch('/api/projects/'+encodeURIComponent(id),{cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  const st=typeof j.data==='string'?JSON.parse(j.data):j.data;
+  if(!st||typeof st!=='object') throw new Error('data kosong/rusak di server');
+  S=normalize(mergeServerExtras(st));
+  S.meta.id=id; /* simpan berikutnya memperbarui proyek yang sama */
+  rebuildAll(); saveNow(); apiList();
+  toast('Proyek dimuat dari server ✔');
 }catch(e){ toast('Gagal muat dari server: '+e.message); } }
 
 /* ============================================================
@@ -816,6 +852,336 @@ function importJSON(file){
 }
 function rebuildAll(){ buildForm(); renderItems(); renderJadwal(); buildList(); refresh(false); }
 
+/* ============================================================
+   EXPORT WORD (.docx) — generator OOXML + ZIP murni JS
+============================================================ */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(buf){let c=0xFFFFFFFF;for(let i=0;i<buf.length;i++)c=CRC_T[(c^buf[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function u8concat(arrs){const tot=arrs.reduce((s,a)=>s+a.length,0);const out=new Uint8Array(tot);let o=0;for(const a of arrs){out.set(a,o);o+=a.length;}return out;}
+function xesc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const twcm=cm=>Math.round(cm*567);
+const emucm=cm=>Math.round(cm*360000);
+const hpt=pt=>Math.round(parseFloat(pt)*2);
+const TINY='<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="14" w:lineRule="exact"/></w:pPr></w:p>';
+let CTX={align:null,bold:0};
+let IMGMAP=new Map(), DOCPR=1;
+
+class Zip{
+ constructor(){this.parts=[];this.central=[];}
+ _off(){return this.parts.reduce((s,p)=>s+p.length,0);}
+ add(name,data){
+  const nameB=new TextEncoder().encode(name), crc=crc32(data), off=this._off();
+  const lh=new Uint8Array(30+nameB.length), dv=new DataView(lh.buffer);
+  dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0,true);dv.setUint16(8,0,true);
+  dv.setUint16(10,0,true);dv.setUint16(12,0,true);dv.setUint32(14,crc,true);
+  dv.setUint32(18,data.length,true);dv.setUint32(22,data.length,true);
+  dv.setUint16(26,nameB.length,true);dv.setUint16(28,0,true);
+  lh.set(nameB,30);
+  this.parts.push(lh,data);
+  const cd=new Uint8Array(46+nameB.length), cv=new DataView(cd.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);
+  cv.setUint16(8,0,true);cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,0,true);
+  cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);
+  cv.setUint16(28,nameB.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);
+  cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);
+  cv.setUint32(42,off,true);cd.set(nameB,46);
+  this.central.push(cd);
+ }
+ bytes(){const cd=u8concat(this.central), eocd=new Uint8Array(22), ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,this.central.length,true);ev.setUint16(10,this.central.length,true);
+  ev.setUint32(12,cd.length,true);ev.setUint32(16,this._off(),true);ev.setUint16(20,0,true);
+  return u8concat([u8concat(this.parts),cd,eocd]);}
+ blob(){return new Blob([this.bytes()],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
+}
+
+function rPrX(s){let x='';if(s.b)x+='<w:b/><w:bCs/>';if(s.i)x+='<w:i/><w:iCs/>';if(s.u)x+='<w:u w:val="single"/>';if(s.sz)x+=`<w:sz w:val="${s.sz}"/><w:szCs w:val="${s.sz}"/>`;return x?`<w:rPr>${x}</w:rPr>`:'';}
+function run(text,s){s=s||{};return `<w:r>${rPrX(s)}<w:t xml:space="preserve">${xesc(text)}</w:t></w:r>`;}
+function brRun(s){return `<w:r>${rPrX(s||{})}<w:br/></w:r>`;}
+function para(runs,o){o=o||{};let inner='';
+ if(o.borderBottom) inner+=`<w:pBdr><w:bottom w:val="single" w:sz="${o.borderBottom}" w:space="1" w:color="auto"/></w:pBdr>`;
+ if(o.box) inner+=`<w:pBdr><w:top w:val="single" w:sz="8" w:space="2" w:color="auto"/><w:bottom w:val="single" w:sz="8" w:space="2" w:color="auto"/><w:left w:val="single" w:sz="8" w:space="2" w:color="auto"/><w:right w:val="single" w:sz="8" w:space="2" w:color="auto"/></w:pBdr>`;
+ if(o.before!=null||o.after!=null) inner+=`<w:spacing${o.before!=null?` w:before="${o.before}"`:''}${o.after!=null?` w:after="${o.after}"`:''}/>`;
+ let ind='';if(o.indent)ind+=` w:left="${o.indent}"`;if(o.hang)ind+=` w:hanging="${o.hang}"`;if(o.first)ind+=` w:firstLine="${o.first}"`;
+ if(ind) inner+=`<w:ind${ind}/>`;
+ const jc={center:'center',right:'right',both:'both'}[o.align||CTX.align||''];
+ if(jc) inner+=`<w:jc w:val="${jc}"/>`;
+ if(o.pageBreak) inner+='<w:pageBreakBefore/>';
+ const pPr=inner?`<w:pPr>${inner}</w:pPr>`:'';
+ return `<w:p>${pPr}${runs.join('')}</w:p>`;}
+function inlinePara(el,o){const out=[];if(el)for(const n of [...el.childNodes])inline(n,{},out);return para(out.length?out:[run('')],o||{});}
+function inline(node,s,out){
+ if(node.nodeType===3){const t=node.textContent;if(!t)return;out.push(run(t.replace(/\s+/g,' '),s||{}));return;}
+ if(node.nodeType!==1)return;
+ const tag=node.tagName;
+ if(tag==='BR'){out.push(brRun(s));return;}
+ if(tag==='IMG')return;
+ if(tag==='UL'||tag==='OL')return;
+ const s2=Object.assign({},s||{});
+ if(tag==='B'||tag==='STRONG')s2.b=1;
+ if(tag==='I'||tag==='EM')s2.i=1;
+ if(tag==='U')s2.u=1;
+ if(CTX.bold)s2.b=1;
+ const fs=(node.getAttribute&&node.getAttribute('style')||'').match(/font-size:\s*([\d.]+)pt/);if(fs)s2.sz=hpt(fs[1]);
+ for(const n of [...node.childNodes])inline(n,s2,out);
+}
+function drawingXml(info,w,h){
+ return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${emucm(w)}" cy="${emucm(h)}"/><wp:docPr id="${info.id}" name="img${info.id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${info.id}" name="img${info.id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${info.rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emucm(w)}" cy="${emucm(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;}
+function imgParaXml(img,box){
+ const src=img.getAttribute('src')||'';const info=IMGMAP.get(src);
+ if(!info)return para([run('[logo]')],{align:'center'});
+ const scale=Math.min(box.maxW/info.natW,box.maxH/info.natH);
+ const w=info.natW*scale,h=info.natH*scale;
+ return para([drawingXml(info,w,h)],{align:'center',after:40});
+}
+function btable(rows,opts){opts=opts||{};
+ let grid='';for(const c of rows[0])grid+=`<w:gridCol w:w="${twcm(c.w)}"/>`;
+ const totw=rows[0].reduce((s,c)=>s+c.w,0);
+ const borders=opts.border?'<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="8" w:space="0" w:color="auto"/>`).join('')+'</w:tblBorders>':'';
+ const tblPr=`<w:tblPr>${opts.pct?`<w:tblW w:w="5000" w:type="pct"/>`:`<w:tblW w:w="${twcm(totw)}" w:type="dxa"/>`}${borders}<w:tblLayout w:type="${opts.autofit?'autofit':'fixed'}"/></w:tblPr>`;
+ let trs='';
+ for(const row of rows){
+  trs+='<w:tr>'+row.map(c=>`<w:tc><w:tcPr><w:tcW w:w="${opts.pct?0:twcm(c.w)}" w:type="${opts.pct?'auto':'dxa'}"/>${c.span?`<w:gridSpan w:val="${c.span}"/>`:''}<w:vAlign w:val="top"/></w:tcPr>${(c.content&&c.content.length?c.content.join(''):'')+TINY}</w:tc>`).join('')+'</w:tr>';
+ }
+ return `<w:tbl>${tblPr}<w:tblGrid>${grid}</w:tblGrid>${trs}</w:tbl>`+TSP();
+ function TSP(){return TINY;}
+}
+function kvWord(el,out){
+ const l=el.querySelector('.l'),c=el.querySelector('.c'),v=el.querySelector('.v');
+ out.push(btable([[
+  {w:4.8,content:[inlinePara(l,{})]},
+  {w:0.5,content:[inlinePara(c,{align:'center'})]},
+  {w:11.9,content:v?[inlinePara(v,{})]:[para([run('')])]}
+ ]]));
+}
+function nolineWord(el,out){
+ const cells=[...el.children].filter(x=>x.tagName==='DIV');
+ if(!cells.length){out.push(inlinePara(el,{}));return;}
+ const rows=[cells.map(d=>{
+  const m=(d.getAttribute('style')||'').match(/text-align:\s*(right|center|left)/);
+  const prev=CTX;CTX={align:m?m[1]:null,bold:0};
+  const content=[];for(const n of [...d.childNodes])walkBlock(n,content);
+  CTX=prev;
+  return {w:17.2/cells.length,content};
+ })];
+ out.push(btable(rows));
+}
+function kopWord(el,out){
+ const logo=el.querySelector('.klogo img');
+ const kt=el.querySelector('.kt');
+ const lines=[];
+ if(kt){for(const d of kt.children){
+  const fs=(d.getAttribute('style')||'').match(/font-size:\s*([\d.]+)pt/);
+  lines.push({t:d.textContent,sz:fs?hpt(fs[1]):hpt(10),small:d.classList.contains('k4')});
+ }}
+ if(logo){
+  out.push(btable([[{w:2.3,content:[imgParaXml(logo,{maxW:2,maxH:2})]},
+   {w:14.9,content:lines.map(L=>para([run(L.t,{b:!L.small,sz:L.sz})],{align:'center'}))}]]));
+ } else {
+  for(const L of lines)out.push(para([run(L.t,{b:!L.small,sz:L.sz})],{align:'center'}));
+ }
+}
+function companyWord(el,out){
+ const img=el.querySelector('img'),name=el.querySelector('.cn'),small=el.querySelector('.small');
+ out.push(btable([[{w:3,content:img?[imgParaXml(img,{maxW:2.6,maxH:1.7})]:[para([run('')])]},
+  {w:14.2,content:[name?para([run(name.textContent,{b:1,sz:hpt(12)})]):para([run('')]),
+                   small?para([run(small.textContent,{sz:hpt(9)})]):para([run('')])]}]]));
+}
+function sigWord(el,out){
+ const tds=[...el.querySelectorAll('td')];
+ const rows=[tds.map(td=>{
+  const content=[];
+  for(const n of [...td.childNodes]){
+   if(n.nodeType===1&&n.classList){
+    if(n.classList.contains('sj'))content.push(inlinePara(n,{align:'center',after:n.textContent.trim()===''?0:900}));
+    else if(n.classList.contains('materai'))content.push(para([run('Materai Rp 6.000,-',{sz:hpt(8)})],{align:'center',box:1,before:40,after:40}));
+    else if(n.classList.contains('sname'))content.push(inlinePara(n,{align:'center',b:1,u:1}));
+    else if(n.classList.contains('snip'))content.push(inlinePara(n,{align:'center',sz:hpt(10)}));
+    else content.push(inlinePara(n,{align:'center'}));
+   } else if(n.nodeType===3&&n.textContent.trim())content.push(para([run(n.textContent)],{align:'center'}));
+  }
+  return {w:8.6,content};
+ })];
+ out.push(btable(rows));
+}
+function buildGrid(table){
+ const rowsEls=[...table.rows],grid=[];
+ rowsEls.forEach((tr,ri)=>{
+  grid[ri]=grid[ri]||[];
+  let col=0;
+  for(const c of [...tr.cells]){
+   while(grid[ri][col])col++;
+   const cs=Math.max(1,c.colSpan|0||1),rs=Math.max(1,c.rowSpan|0||1);
+   for(let r2=0;r2<rs;r2++){for(let c2=0;c2<cs;c2++){
+    const rr=ri+r2;grid[rr]=grid[rr]||[];
+    if(r2===0&&c2===0)grid[rr][col+c2]={cell:c,cs,rs};
+    else if(r2>0)grid[rr][col+c2]={cont:true,vert:true,hspan:cs>1?cs:0};
+    else grid[rr][col+c2]={skip:true};
+   }}
+   col+=cs;
+  }
+ });
+ let ncols=0;grid.forEach(r=>{if(r)ncols=Math.max(ncols,r.length);});
+ for(let i=0;i<grid.length;i++){grid[i]=grid[i]||[];for(let j=0;j<ncols;j++)if(!grid[i][j])grid[i][j]={empty:true};}
+ return {grid,ncols};
+}
+function blockParas(cell){
+ const prev=CTX;CTX={align:CTX.align,bold:CTX.bold};
+ if(cell.tagName==='TD'||cell.tagName==='TH'){
+  if(cell.classList.contains('r'))CTX.align='right';
+  if(cell.classList.contains('c'))CTX.align='center';
+  const tr=cell.closest('tr');if(tr&&tr.classList.contains('tot'))CTX.bold=1;
+  if(cell.tagName==='TH'){CTX.align='center';CTX.bold=1;}
+ }
+ const paras=[];for(const n of [...cell.childNodes])walkBlock(n,paras);
+ CTX=prev;
+ if(!paras.length)paras.push(para([run('')]));
+ return paras;
+}
+function tableWord(el,out,opts){
+ const {grid,ncols}=buildGrid(el);
+ let trs='';
+ for(const row of grid){
+  let tcs='';
+  for(let ci=0;ci<ncols;ci++){
+   const g=row[ci];
+   if(g.skip||g.empty){tcs+='<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr><w:p/></w:tc>';continue;}
+   if(g.cont){tcs+=`<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/>${g.hspan?`<w:gridSpan w:val="${g.hspan}"/>`:''}<w:vMerge/></w:tcPr><w:p/></w:tc>`;continue;}
+   if(!g.cell)continue;
+   const c=g.cell,cs=g.cs,rs=g.rs;
+   const shade=c.tagName==='TH'?'<w:shd w:val="clear" w:fill="EEF2F7"/>':'';
+   tcs+=`<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/>${cs>1?`<w:gridSpan w:val="${cs}"/>`:''}${rs>1?'<w:vMerge w:val="restart"/>':''}${shade}<w:vAlign w:val="center"/></w:tcPr>${blockParas(c).join('')+TINY}</w:tc>`;
+  }
+  trs+=`<w:tr>${tcs}</w:tr>`;
+ }
+ const borders='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="8" w:space="0" w:color="auto"/>`).join('')+'</w:tblBorders>';
+ out.push(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>${opts.border?borders:''}<w:tblLayout w:type="autofit"/></w:tblPr><w:tblGrid>${'<w:gridCol/>'.repeat(ncols)}</w:tblGrid>${trs}</w:tbl>`+TINY);
+}
+function listWord(el,out,depth){
+ let n=0;
+ for(const li of [...el.children]){
+  if(li.tagName!=='LI')continue;n++;
+  const pre=el.tagName==='OL'?(n+'. '):'• ';
+  const runs=[run(pre)];const subs=[];
+  for(const c of [...li.childNodes]){
+   if(c.nodeType===1&&(c.tagName==='UL'||c.tagName==='OL')){subs.push(c);continue;}
+   inline(c,{},runs);
+  }
+  out.push(para(runs,{indent:340+depth*340,hang:340,align:'both',after:40}));
+  for(const s of subs)listWord(s,out,depth+1);
+ }
+}
+function imgBlock(el,out){
+ const src=el.getAttribute('src')||'';const info=IMGMAP.get(src);
+ if(!info){out.push(para([run('[gambar]')],{align:'center'}));return;}
+ let box={maxW:2.5,maxH:1.7};
+ if(el.classList.contains('kopimg'))box={maxW:17.2,maxH:3};
+ const scale=Math.min(box.maxW/info.natW,box.maxH/info.natH);
+ out.push(para([drawingXml(info,info.natW*scale,info.natH*scale)],{align:'center',after:60}));
+}
+function walkBlock(node,out){
+ if(node.nodeType===3){const t=node.textContent.trim();if(t)out.push(para([run(t)],{}));return;}
+ if(node.nodeType!==1)return;
+ const el=node,tag=el.tagName,cls=el.classList;
+ if(tag==='IMG'){imgBlock(el,out);return;}
+ if(cls.contains('kopimg')){imgBlock(el,out);return;}
+ if(cls.contains('kopt')){kopWord(el,out);return;}
+ if(tag==='HR'){out.push(para([run('')],{borderBottom:cls.contains('kop')?24:8,after:cls.contains('kop')?10:200}));return;}
+ if(cls.contains('doc-title')){out.push(para([run(el.textContent,{b:1,u:1,sz:hpt(12.5)})],{align:'center',before:160,after:60}));return;}
+ if(cls.contains('doc-sub')){out.push(para([run(el.textContent,{b:1,sz:hpt(11.5)})],{align:'center',after:120}));return;}
+ if(cls.contains('company-hd')){companyWord(el,out);return;}
+ if(cls.contains('kv')){kvWord(el,out);return;}
+ if(cls.contains('noline')){nolineWord(el,out);return;}
+ if(cls.contains('sebut')){out.push(inlinePara(el,{indent:340,after:120}));return;}
+ if(cls.contains('para')){out.push(inlinePara(el,{align:'both',first:cls.contains('ni')?0:567,after:80}));return;}
+ if(tag==='OL'||tag==='UL'){listWord(el,out,0);return;}
+ if(cls.contains('pasal')){
+  for(const ch of [...el.children]){
+   if(ch.tagName==='B')out.push(para([run(ch.textContent,{b:1})],{before:120,after:40}));
+   else out.push(inlinePara(ch,{align:'both',indent:ch.classList&&ch.classList.contains('pline2')?680:340,after:30}));
+  }
+  return;
+ }
+ if(cls.contains('pj')){out.push(inlinePara(el,{b:1,before:100,after:40}));return;}
+ if(cls.contains('pihak')&&tag==='TABLE'){tableWord(el,out,{border:false});return;}
+ if(cls.contains('sig')&&tag==='TABLE'){sigWord(el,out);return;}
+ if(tag==='TABLE'){tableWord(el,out,{border:cls.contains('tb')});return;}
+ if(cls.contains('center')){out.push(inlinePara(el,{align:'center'}));return;}
+ const hasBlock=[...el.children].some(c=>['DIV','P','TABLE','OL','UL','IMG','HR'].includes(c.tagName)||c.classList&&(c.classList.contains('kv')||c.classList.contains('noline')||c.classList.contains('pihak')||c.classList.contains('sig')));
+ if(hasBlock){for(const ch of [...el.childNodes])walkBlock(ch,out);return;}
+ out.push(inlinePara(el,{}));
+}
+function loadImgData(src){return new Promise(res=>{try{
+ const m=src.match(/^data:(image\/(png|jpeg));base64,(.*)$/);if(!m){res(null);return;}
+ const bytes=Uint8Array.from(atob(m[3]),ch=>ch.charCodeAt(0));
+ const im=new Image();let done=false;
+ const fin=info=>{if(done)return;done=true;if(info){info.mime=m[1];info.ext=m[2];info.bytes=bytes;}res(info||null);};
+ im.onload=()=>fin({natW:im.naturalWidth||300,natH:im.naturalHeight||100});
+ im.onerror=()=>fin(null);
+ setTimeout(()=>fin({natW:300,natH:100}),1200);
+ im.src=src;
+}catch(e){res(null);}});}
+async function buildDocxBytes(defs){
+ const C0=C();
+ const htmls=defs.map(d=>d.f(C0));
+ IMGMAP=new Map();DOCPR=1;
+ for(const html of htmls){
+  const tmp=document.createElement('div');tmp.innerHTML=html;
+  for(const im of tmp.querySelectorAll('img')){
+   const src=im.getAttribute('src')||'';
+   if(src.startsWith('data:image/')&&!IMGMAP.has(src)){
+    const info=await loadImgData(src);
+    if(info){info.id=DOCPR++;info.rid='rId'+(100+DOCPR);IMGMAP.set(src,info);}
+   }
+  }
+ }
+ let body='';
+ for(let i=0;i<htmls.length;i++){
+  const tmp=document.createElement('div');tmp.innerHTML=htmls[i];
+  CTX={align:null,bold:0};
+  const out=[];
+  for(const n of [...tmp.childNodes])walkBlock(n,out);
+  body+=out.join('');
+  if(i<htmls.length-1)body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+ }
+ const enc=s=>new TextEncoder().encode(s);
+ const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="964" w:right="1077" w:bottom="964" w:left="1077" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="80" w:line="252" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+ const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+ const relsRoot=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+ let imgRels='',mediaParts=[];
+ for(const info of IMGMAP.values()){
+  imgRels+=`<Relationship Id="${info.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${info.id}.${info.ext}"/>`;
+  mediaParts.push(['word/media/image'+info.id+'.'+info.ext,info.bytes]);
+ }
+ const docRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${imgRels}</Relationships>`;
+ const zip=new Zip();
+ zip.add('[Content_Types].xml',enc(ct));
+ zip.add('_rels/.rels',enc(relsRoot));
+ zip.add('word/document.xml',enc(doc));
+ zip.add('word/styles.xml',enc(styles));
+ zip.add('word/_rels/document.xml.rels',enc(docRels));
+ for(const [n,b] of mediaParts)zip.add(n,b);
+ return zip.bytes();
+}
+async function exportWord(ids){
+ const defs=DOCS.filter(d=>ids.includes(d.id));
+ if(!defs.length){toast('Belum ada dokumen yang dipilih');return;}
+ toast('Menyiapkan file Word…');
+ try{
+  const bytes=await buildDocxBytes(defs);
+  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=(S.proyek.nama||'kontrak').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40)+(defs.length>1?'-'+defs.length+'-dok':'')+'.docx';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  toast('Word diunduh ✔');
+ }catch(e){toast('Gagal membuat Word: '+e.message);}
+}
+
 /* wiring tombol header */
 $('#btnExport').onclick=exportJSON;
 $('#btnImport').onclick=()=>$('#importFile').click();
@@ -823,8 +1189,14 @@ $('#importFile').onchange=e=>{ if(e.target.files[0]) importJSON(e.target.files[0
 $('#btnReset').onclick=()=>{ confirmAsk('Kosongkan semua data proyek kembali ke contoh awal? (Referensi & snapshot TIDAK terhapus)', ()=>{ const ref=S.ref, saved=S.saved; S=DEFAULTS(); S.ref=ref; S.saved=saved; rebuildAll(); saveNow(); }); };
 $('#btnPrintSel').onclick=()=>printDocs(DOCS.filter(d=>S.cetak.sel[d.id]).map(d=>d.id));
 $('#btnPrintOne').onclick=()=>printDocs([ACTIVE]);
+$('#btnWordSel').onclick=()=>exportWord(DOCS.filter(d=>S.cetak.sel[d.id]).map(d=>d.id));
+$('#btnWordOne').onclick=()=>exportWord([ACTIVE]);
 $('#btnCloudSave').onclick=apiSave;
-$('#btnCloudLoad').onclick=()=>{ const id=$('#cloudSel').value; if(!id){ toast('Pilih proyek di daftar server dulu'); return; } apiLoad(id); };
+$('#btnCloudRefresh').onclick=()=>{ apiList(); toast('Daftar proyek server disegarkan'); };
+$('#cloudSel').addEventListener('change',()=>{ const id=$('#cloudSel').value; if(id) apiLoad(id); });
+$('#btnCloudLoad').onclick=()=>{ const id=$('#cloudSel').value;
+  if(!id){ apiList(); toast('Pilih proyek pada daftar di sebelah kiri — begitu dipilih langsung terbuka'); return; }
+  apiLoad(id); };
 
 /* ===== Modal (pengganti prompt/confirm agar aman di semua konteks) ===== */
 let MCB=null;
@@ -1441,5 +1813,5 @@ function init(){
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b4db49de5bc15c',t:'MTc5NzQ5OTI3NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b4db49de5bc15c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b532d41f63da32',t:'MTc5NzUwMjg2MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b532d41f63da32',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
