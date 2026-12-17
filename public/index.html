@@ -337,7 +337,7 @@ function DEFAULTS(){ return {
     selesai:{tgl:'2025-12-19',no:''},
     tagihan:{tgl:'2025-12-19',no:''}
   },
-  bayar:{ fisik:'', pph22Pct:'', pph23Pct:'2' },
+  bayar:{ fisik:'', pph22:'', pph23:'', showPpn:1, showPph22:0, showPph23:1 },
   misc:{ penawaranNo:'', tagihKota:'', kuitansiNo:'', kuitansiAkun:'1705.994.001.001.C.523111', kuitansiLsNo:'', kuitansiLsAkun:'523121' },
   cetak:{ sel:{sprint:1,hps1:1,hps:1,pakta:1,und:1,penawaran:1,rab:1,eva:1,klar:1,lamp:1,tetap:1,peng:1,spk:1,rabspk:1,bapp:1,bast:1,bap:1,tagih:1,kuitansi:1,kuitansiLs:1} },
   ref: seedRef(),
@@ -454,8 +454,8 @@ function C(){
   const fisik=(S.bayar.fisik===''||S.bayar.fisik===null||S.bayar.fisik===undefined)?(kontrak-um):num(S.bayar.fisik);
   const fisikDpp=fisik/(1+ppn), ppnFisik=fisik-fisikDpp;
   const totalBayar=um+fisik, sisa=kontrak-totalBayar;
-  const pph22=(S.bayar.pph22Pct===''||S.bayar.pph22Pct===null||S.bayar.pph22Pct===undefined)?0:num(S.bayar.pph22Pct)/100*negoDpp;
-  const pph23=(S.bayar.pph23Pct===''||S.bayar.pph23Pct===null||S.bayar.pph23Pct===undefined)?0:num(S.bayar.pph23Pct)/100*negoDpp;
+  const pph22=num(S.bayar.pph22);
+  const pph23=num(S.bayar.pph23);
   const terimaBersih=fisik-pph22-pph23;
   // skala proporsional harga nego utk RAB-SPK
   const scale=rabDpp>0? negoDpp/rabDpp : 1;
@@ -550,8 +550,11 @@ const SECTIONS=[
    {p:'misc.kuitansiAkun',l:'Kode akun kuitansi UP',t:'text'},
    {p:'misc.kuitansiLsNo',l:'Nomor bukti kuitansi LS',t:'text'},
    {p:'misc.kuitansiLsAkun',l:'Kode akun kuitansi LS',t:'text'},
-   {p:'bayar.pph22Pct',l:'PPh 22 ditanggung (%) — kosongkan jika tidak ada',t:'num'},
-   {p:'bayar.pph23Pct',l:'PPh 23 ditanggung (%) — kosongkan jika tidak ada',t:'num',hint:'PPh 23 umumnya 2% dari DPP (jasa); PPh 22 bervariasi. Angka potong = % × DPP'}
+   {p:'bayar.showPpn',l:'Tampilkan baris PPN (Kuitansi LS)',t:'check'},
+   {p:'bayar.showPph22',l:'Tampilkan baris PPh 22 (Kuitansi LS)',t:'check'},
+   {p:'bayar.showPph23',l:'Tampilkan baris PPh 23 (Kuitansi LS)',t:'check'},
+   {p:'bayar.pph22',l:'Nilai potong PPh 22 (Rp) — diketik manual',t:'num'},
+   {p:'bayar.pph23',l:'Nilai potong PPh 23 (Rp) — diketik manual',t:'num',hint:'Kosongkan/0 bila tidak ada potongan. Nilai bersih = bruto − PPh yang tercentang.'}
  ]}
 ];
 
@@ -565,6 +568,7 @@ function fieldHtml(f,i){
   else if(f.t==='date') inp=`<input type="date" data-p="${f.p}" value="${esc(v)}">`;
   else if(f.t==='area') inp=`<textarea data-p="${f.p}">${esc(v)}</textarea>`;
   else if(f.t==='num') inp=`<input type="text" inputmode="numeric" class="num" data-p="${f.p}" data-num="1" value="${esc(v??'')}" placeholder="${f.ph||''}">`;
+  else if(f.t==='check') inp=`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-p="${f.p}" data-check="1" ${v?'checked':''} style="width:auto"><span style="font-size:12px">${esc(f.l)}</span></label>`;
   else if(f.t==='select') inp=`<select data-p="${f.p}">${f.o.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`;
   else if(f.t==='file'){
     const has=!!v;
@@ -572,6 +576,7 @@ function fieldHtml(f,i){
          <button class="btn" style="background:#ccfbf1;color:#115e59" onclick="document.getElementById('file_${i}').click()">Pilih gambar…</button>
          <div class="fprev">${has?`<img src="${v}"> Sudah ada gambar`:'Belum ada gambar'}</div>`;
   }
+  if(f.t==='check') return `${inp}${f.hint?`<div class="hint">${esc(f.hint)}</div>`:''}`;
   return `<label class="f">${esc(f.l)}</label>${inp}${f.hint?`<div class="hint">${esc(f.hint)}</div>`:''}`;
 }
 
@@ -831,9 +836,10 @@ function onFormChange(e){
   const t=e.target;
   if(t.dataset.refapply!==undefined){ applyRef(t.dataset.refapply, t.value); return; }
   if(t.dataset.pjfill){ applyPejabat(t.dataset.pjfill, t.value); return; }
+  if(t.dataset.check && t.dataset.p){ setPath(t.dataset.p, t.checked?1:''); saveSoon(); refresh(false); return; }
   if(t.dataset.file){ const p=t.dataset.file; const f=t.files&&t.files[0]; if(!f) return;
     const rd=new FileReader(); rd.onload=()=>{ setPath(p,rd.result); saveSoon(); buildForm(); refresh(false); toast('Gambar dimuat'); }; rd.readAsDataURL(f); return; }
-  if(t.dataset.num && t.value!==''){ t.value=fmtRp(parseNum(t.value)); }
+  if(t.dataset.num && t.type!=='checkbox' && t.value!==''){ t.value=fmtRp(parseNum(t.value)); }
 }
 
 /* --- editor item --- */
@@ -1872,7 +1878,7 @@ function docKuitansiLs(c){
     ${kv('AKUN',esc(S.misc.kuitansiLsAkun||'-'))}
   </div></div>
   <div class="doc-title" style="font-size:16pt;letter-spacing:6px;margin-top:24px">K U I T A N S I&nbsp;&nbsp;( L S )</div>
-  <div class="center small">Kuitansi pembayaran melalui mekanisme LS (Lis Sistem) — bukan pengeluaran atas persediaan</div>
+  <div class="center small">Kuitansi pembayaran Langsung (LS) — diterima langsung di rekening penyedia; bukan pengeluaran atas persediaan</div>
   <div style="margin-top:16px">
   ${kv('Sudah terima dari','Kuasa Pengguna Anggaran / Pejabat Pembuat Komitmen <b>'+esc(S.proyek.satker)+'</b>')}
   ${kv('Jumlah Uang','Rp <b>'+fmtRp(c.fisik)+',-</b>')}
@@ -1881,12 +1887,13 @@ function docKuitansiLs(c){
   </div>
   <table class="tb" style="margin-top:8px"><tbody>
   <tr><td style="width:40%">Nilai tagihan (bruto)</td><td style="width:150px" class="r">${fmtRp(c.fisik)},-</td></tr>
-  <tr><td>PPh 22 (${esc(num(S.bayar.pph22Pct)||0)}% × DPP) — bukti potong PPh 22</td><td class="r">${fmtRp(c.pph22)},-</td></tr>
-  <tr><td>PPh 23 (${esc(num(S.bayar.pph23Pct)||0)}% × DPP) — bukti potong PPh 23</td><td class="r">${fmtRp(c.pph23)},-</td></tr>
+  ${S.bayar.showPpn?`<tr><td>PPN</td><td class="r">-</td></tr>`:''}
+  ${S.bayar.showPph22?`<tr><td>PPh 22 — bukti potong PPh 22</td><td class="r">${fmtRp(c.pph22)},-</td></tr>`:''}
+  ${S.bayar.showPph23?`<tr><td>PPh 23 — bukti potong PPh 23</td><td class="r">${fmtRp(c.pph23)},-</td></tr>`:''}
   <tr class="tot"><td>Jumlah diterima bersih di rekening penyedia</td><td class="r">${fmtRp(c.terimaBersih)},-</td></tr>
   <tr><td colspan="2"><b>TERBILANG&nbsp;:</b> ${esc(c.terb.bersih)}</td></tr>
   </tbody></table>
-  ${kv('Dibayarkan melalui','Mekanisme LS (Sistem Lis) atas perintah '+esc(S.proyek.satker))}
+  ${kv('Dibayarkan melalui','Pembayaran Langsung (LS) atas perintah '+esc(S.proyek.satker))}
   ${kv('Rekening','<b>'+esc(S.pihak.penBank)+'</b> No. <b>'+esc(S.pihak.penRek)+'</b> a.n. '+esc(S.pihak.penNama))}
   <div class="noline" style="margin-top:26px"><div style="min-width:45%">${esc(S.proyek.kota||'')}, ${fmtTgl(tg.tgl)}</div><div style="min-width:45%">&nbsp;</div></div>
   ${sigRow([{top:'Hormat Kami,',j:'<b>'+esc(p.penNama)+'</b>',n:p.penDirektur,sub:'Direktur'},{j:'Mengetahui/Menyetujui,<br>Pejabat Pembuat Komitmen',n:p.ppkNama,nip:p.ppkNip}])}
@@ -1918,7 +1925,7 @@ const DOCS=[
  {id:'bap',t:'BAP (BA Pembayaran)',f:docBap},
  {id:'tagih',t:'Surat Tagihan',f:docTagih},
  {id:'kuitansi',t:'Kuitansi UP (Uang Persediaan)',f:docKuitansi},
- {id:'kuitansiLs',t:'Kuitansi LS (Sistem Lis)',f:docKuitansiLs}
+ {id:'kuitansiLs',t:'Kuitansi LS (Langsung)',f:docKuitansiLs}
 ];
 
 function bindFormOnce(){
@@ -1946,5 +1953,5 @@ function init(){
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b56ea99ea2e793',t:'MTc5NzUwNTMxMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b56ea99ea2e793',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b5a2c68f3e0557',t:'MTc5NzUwNzQ0Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b5a2c68f3e0557',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
