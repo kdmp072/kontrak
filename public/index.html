@@ -1,0 +1,1457 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontrak — Pengadaan Langsung</title>
+<style>
+:root{--bg:#eef2f7;--card:#ffffff;--line:#dbe3ec;--acc:#0f766e;--acc2:#115e59;--txt:#0f172a;--mut:#64748b}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:13px/1.5 system-ui,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--txt)}
+button{font:inherit}
+/* ===== top bar ===== */
+#topbar{position:fixed;top:0;left:0;right:0;height:54px;background:linear-gradient(90deg,#0f766e,#115e59);color:#fff;display:flex;align-items:center;gap:8px;padding:0 14px;z-index:99;box-shadow:0 2px 8px rgba(2,6,23,.25)}
+#topbar h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}
+#topbar .sp{flex:1}
+#topbar .st{font-size:11px;opacity:.9;margin-right:6px;white-space:nowrap}
+.btn{background:#fff;color:var(--acc);border:0;border-radius:7px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:12px;white-space:nowrap}
+.btn:hover{background:#ecfdf5}
+.btn.warn{background:#fee2e2;color:#b91c1c}
+.btn.warn:hover{background:#fecaca}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.26)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#cloudSel{max-width:170px;padding:6px;border-radius:6px;border:0;font-size:12px;display:none}
+/* ===== layout ===== */
+#wrap{display:flex;padding:54px 0 0;height:100vh}
+#input{width:410px;min-width:340px;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:12px 14px 90px}
+#main{flex:1;display:flex;overflow:hidden}
+#doclist{width:252px;overflow-y:auto;border-right:1px solid var(--line);background:#f8fafc;padding:10px 8px 60px}
+#preview{flex:1;overflow:auto;padding:18px 26px 140px;background:#dfe6ee}
+/* ===== form ===== */
+section.card{border:1px solid var(--line);border-radius:10px;margin-bottom:11px;background:#fff;overflow:hidden}
+section.card>h3{margin:0;padding:10px 12px;font-size:12.5px;cursor:pointer;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;user-select:none}
+section.card>h3 .car{color:#94a3b8;font-size:11px;transition:transform .15s}
+section.card.open>h3 .car{transform:rotate(90deg)}
+section.card>div.f{padding:4px 12px 12px;display:none}
+section.card.open>div.f{display:block}
+label.f{display:block;margin:9px 0 3px;font-size:11px;color:#475569;font-weight:700;letter-spacing:.2px}
+input[type=text],input[type=date],textarea,select{width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font:12.5px/1.4 inherit,system-ui;background:#fff;color:#0f172a}
+input:focus,textarea:focus,select:focus{outline:2px solid #99f6e4;border-color:var(--acc)}
+textarea{min-height:52px;resize:vertical}
+.hint{font-size:10.5px;color:#94a3b8;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.fprev{font-size:10.5px;color:#0f766e;margin-top:3px}
+.fprev img{max-height:40px;display:block;margin-top:3px;border:1px solid var(--line);background:#fff;padding:2px}
+.subttl{margin:14px 0 2px;font-size:11.5px;font-weight:800;color:#0f766e;border-top:1px dashed var(--line);padding-top:10px}
+/* computed info */
+#nilaiInfo{margin-top:12px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:9px 11px;font-size:11.5px}
+#nilaiInfo b{color:#115e59}
+#nilaiInfo table{width:100%;border-collapse:collapse}
+#nilaiInfo td{padding:1.5px 0}
+#nilaiInfo td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+/* items editor */
+#itemsEd table,#jadwalEd table{width:100%;border-collapse:collapse;font-size:11px}
+#itemsEd th,#jadwalEd th{background:#f1f5f9;padding:4px;font-size:10px;color:#475569;border:1px solid var(--line)}
+#itemsEd td,#jadwalEd td{border:1px solid var(--line);padding:2px}
+#itemsEd input{padding:4px 5px;border:1px solid #cbd5e1;border-radius:4px;width:100%;font-size:11px}
+#itemsEd .del,#jadwalEd .del{background:#fee2e2;color:#b91c1c;border:0;border-radius:4px;cursor:pointer;padding:3px 6px;font-weight:700}
+#itemsEd .add{margin-top:8px;background:#ccfbf1;color:#115e59;border:0;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer}
+#jadwalEd input{padding:4px 5px;border:1px solid #cbd5e1;border-radius:4px;width:100%;font-size:11px}
+#jadwalEd .uraian{font-size:10.5px;line-height:1.25}
+#jadwalEd .hariinfo{font-size:9.5px;color:#0f766e;white-space:nowrap}
+/* ===== doc list ===== */
+#doclist h4{margin:2px 0 8px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.dl{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.dl:hover{background:#eef2f7}
+.dl.act{background:#ccfbf1;border-color:#5eead4}
+.dl input[type=checkbox]{margin:3px 0 0;accent-color:var(--acc);cursor:pointer}
+.dl .t{font-size:12px;font-weight:600;line-height:1.3}
+#previewbar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;background:rgba(223,230,238,.92);backdrop-filter:blur(4px);padding:6px 10px;border-radius:10px;margin-bottom:14px;width:fit-content}
+#previewbar .pvtitle{font-size:12.5px;font-weight:700;color:#0f172a;margin-right:8px}
+#docpage{min-width:21cm}
+/* ===== A4 document ===== */
+.page{width:21cm;min-height:29.6cm;background:#fff;margin:0 auto 26px;box-shadow:0 2px 16px rgba(2,6,23,.28);padding:1.7cm 1.9cm;font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.32;color:#000;position:relative;overflow:hidden}
+.page.flow{min-height:0;height:auto;overflow:visible}
+.kopt{display:table;width:100%;page-break-inside:avoid;break-inside:avoid}
+.kopt .klogo{display:table-cell;width:2.2cm;vertical-align:middle;text-align:center}
+.kopt .klogo img{max-width:2cm;max-height:2cm}
+.kopt .kt{display:table-cell;text-align:center;vertical-align:middle;line-height:1.18}
+.k1{font-weight:bold;letter-spacing:.2px}
+.k2{font-weight:bold}
+.k3{font-weight:bold}
+.k4{font-weight:normal;margin-top:1px;line-height:1.25}
+.kopimg{width:100%;max-height:3cm;object-fit:contain;object-position:center;display:block}
+hr.kop{border:0;border-top:2.4px solid #000;margin:5px 0 1px}
+hr.kop2{border:0;border-top:1px solid #000;margin:0 0 12px}
+.doc-title{text-align:center;font-weight:bold;font-size:12.5pt;margin:12px 0 6px;text-decoration:underline}
+.doc-sub{text-align:center;font-weight:bold;font-size:11.5pt;margin:0 0 10px}
+.noline{display:table;width:100%;margin:4px 0;page-break-inside:avoid;break-inside:avoid}
+.noline>div{display:table-cell;min-width:44%;vertical-align:top}
+.kv{display:table;width:100%;margin:2.5px 0;page-break-inside:avoid;break-inside:avoid}
+.kv .l{display:table-cell;width:172px;vertical-align:top}
+.kv .c{display:table-cell;width:16px;vertical-align:top}
+.kv .v{display:table-cell;vertical-align:top}
+.para{text-align:justify;text-indent:2.4em;margin:10px 0}
+.para.ni{text-indent:0}
+ol.num{margin:8px 0 8px 22px;padding:0}
+ol.num li{margin:4px 0;text-align:justify}
+ul.sub{margin:4px 0 4px 18px;padding:0}
+ul.sub li{margin:2px 0;text-align:justify}
+table.tb{width:100%;border-collapse:collapse;margin:10px 0}
+.tb th,.tb td{border:1px solid #000;padding:4px 6px;font-size:10.5pt;vertical-align:top}
+.tb th{text-align:center;background:#eef2f7}
+.tb td.r{text-align:right;white-space:nowrap}
+.tb td.c{text-align:center}
+.tb tr.tot td{font-weight:bold}
+.tb.tight th,.tb.tight td{padding:3px 4px;font-size:9pt}
+.tb.tight td.r{white-space:normal}
+table.tb tr,table.tb thead{page-break-inside:avoid;break-inside:avoid}
+table.sig{width:100%;margin-top:14px;border-collapse:collapse;page-break-inside:avoid;break-inside:avoid}
+.sig tr{page-break-inside:avoid;break-inside:avoid}
+ol.num li,ul.sub li,.pasal,.terb{page-break-inside:avoid;break-inside:avoid}
+.kopt,.company-hd,.materai{page-break-inside:avoid;break-inside:avoid}
+.sig td{width:50%;text-align:center;vertical-align:top;padding:0 10px}
+.sig .sdate{margin-bottom:2px}
+.sig .sj{margin-bottom:62px}
+.sig .sname{font-weight:bold;text-decoration:underline}
+.sig .snip{font-size:10pt}
+.materai{width:2.6cm;height:1.9cm;border:1px dashed #667;color:#667;font-size:8pt;display:flex;align-items:center;justify-content:center;text-align:center;margin:8px auto}
+.pasal{page-break-inside:avoid;margin:11px 0}
+.pasal b.pj{display:block;margin-bottom:3px}
+.pline{margin:3px 0 3px 12px;text-align:justify}
+.pline2{margin:3px 0 3px 26px;text-align:justify}
+.center{text-align:center}
+.small{font-size:9.5pt}
+.reff{margin:6px 0}
+.right-head{display:flex;justify-content:flex-end}
+.company-hd{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.company-hd img{max-height:1.6cm}
+.company-hd .cn{font-weight:bold;font-size:12pt}
+.terb{margin:8px 0;text-align:justify}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:8px;font-size:12.5px;opacity:0;transition:.25s;z-index:999;pointer-events:none}
+#toast.on{opacity:.95}
+/* ===== print ===== */
+#print-root{display:none}
+@media print{
+  body{background:#fff}
+  #topbar,#wrap,#toast{display:none!important}
+  #print-root{display:block!important}
+  .page{box-shadow:none;margin:0;padding:1.7cm 1.9cm;width:21cm;min-height:29.6cm;page-break-after:always;overflow:visible}
+  .page:last-child{page-break-after:auto}
+  .page.flow{min-height:0}
+  .kv,.noline,.kopt{display:table!important}
+  @page{size:A4;margin:0}
+}
+/* ===== tab & referensi ===== */
+#tabs{display:flex;gap:6px;padding:10px 12px 0}
+.tabbtn{flex:1;background:#f1f5f9;border:1px solid var(--line);border-radius:9px 9px 0 0;padding:10px 4px;font-weight:700;font-size:12px;color:#475569;cursor:pointer}
+.tabbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.refbar{display:flex;gap:6px;align-items:center;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:7px 8px;margin:2px 0 6px}
+.refbar select{flex:1;min-width:0}
+.refbar.col{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;align-items:start}
+.refbar.col select{width:100%}
+.mini{background:#115e59;color:#fff;border:0;border-radius:6px;padding:6px 9px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mini:hover{background:#0f766e}
+.mini.danger{background:#b91c1c}
+.mini.danger:hover{background:#991b1b}
+.libt{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px}
+.libt th{background:#f1f5f9;text-align:left;padding:6px;border:1px solid var(--line);font-size:10.5px;color:#475569}
+.libt td{padding:6px;border:1px solid var(--line);vertical-align:top}
+.hint.lib{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:9px 11px;color:#78350f;font-size:11px;line-height:1.55;margin-bottom:10px}
+.btn.big{width:100%;padding:10px;margin:4px 0 8px}
+.modal{position:fixed;inset:0;background:rgba(2,6,23,.55);display:none;align-items:center;justify-content:center;z-index:998}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:12px;padding:16px;width:min(430px,92vw);box-shadow:0 10px 40px rgba(2,6,23,.4)}
+.mbox h5{margin:0 0 10px;font-size:13px}
+.mbox .mrow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+@media (max-width:1100px){#input{width:330px}}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <h1>📄 Kontrak</h1>
+  <span class="st" id="statusTxt"></span>
+  <span class="sp"></span>
+  <select id="cloudSel" title="Proyek di server"></select>
+  <button class="btn ghost" id="btnCloudSave" style="display:none">Simpan ke Server</button>
+  <button class="btn ghost" id="btnCloudLoad" style="display:none">Muat dari Server</button>
+  <button class="btn" id="btnExport">Export JSON</button>
+  <button class="btn" id="btnImport">Import JSON</button>
+  <button class="btn warn" id="btnReset">Reset</button>
+  <button class="btn" id="btnPrintSel">🖨 Cetak Terpilih (<span id="cntSel">0</span>)</button>
+  <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+</div>
+
+<div id="wrap">
+  <aside id="input"></aside>
+  <div id="main">
+    <nav id="doclist"><h4>Dokumen (centang = ikut dicetak)</h4><div id="dlwrap"></div></nav>
+    <div id="preview">
+      <div id="previewbar"><span class="pvtitle" id="pvTitle"></span><button class="btn" id="btnPrintOne">🖨 Cetak Dokumen Ini</button></div>
+      <div id="docpage"></div>
+    </div>
+  </div>
+</div>
+<div id="print-root"></div>
+<div id="modal" class="modal"><div class="mbox"><h5 id="mTitle"></h5><input type="text" id="mInput"><div class="mrow"><button type="button" class="btn" id="mCancel" style="background:#f1f5f9;color:#334155">Batal</button><button type="button" class="btn" id="mOk">OK</button></div></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   UTILITAS
+============================================================ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const capWords=s=>String(s||'').split(/\s+/).map(w=>w?w.charAt(0).toUpperCase()+w.slice(1):w).join(' ');
+const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+function dparse(s){ if(!s) return null; const p=String(s).split('-').map(Number); if(p.length!==3||p.some(isNaN)) return null; return new Date(p[0],p[1]-1,p[2]); }
+function fmtTgl(s){ const x=dparse(s); return x? x.getDate()+' '+BULAN[x.getMonth()]+' '+x.getFullYear() : ''; }
+function hariOf(s){ const x=dparse(s); return x? HARI[x.getDay()] : ''; }
+function terbilangNum(n){
+  n=Math.floor(Math.abs(Number(n)||0));
+  const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+  function f(x){
+    if(x<12) return a[x];
+    if(x<20) return f(x-10)+' belas';
+    if(x<100) return f(Math.floor(x/10))+' puluh'+(x%10?' '+f(x%10):'');
+    if(x<200) return 'seratus'+(x%100?' '+f(x%100):'');
+    if(x<1000) return f(Math.floor(x/100))+' ratus'+(x%100?' '+f(x%100):'');
+    if(x<2000) return 'seribu'+(x%1000?' '+f(x%1000):'');
+    if(x<1e6) return f(Math.floor(x/1000))+' ribu'+(x%1000?' '+f(x%1000):'');
+    if(x<1e9) return f(Math.floor(x/1e6))+' juta'+(x%1e6?' '+f(x%1e6):'');
+    if(x<1e12) return f(Math.floor(x/1e9))+' miliar'+(x%1e9?' '+f(x%1e9):'');
+    return f(Math.floor(x/1e12))+' triliun'+(x%1e12?' '+f(x%1e12):'');
+  }
+  return f(n).trim();
+}
+function terbilangRp(n){ return capWords(terbilangNum(n))+' Rupiah'; }
+function terbilangTgl(s){
+  const x=dparse(s); if(!x) return '';
+  return HARI[x.getDay()]+' Tanggal '+capWords(terbilangNum(x.getDate()))+' bulan '+BULAN[x.getMonth()]+' Tahun '+capWords(terbilangNum(x.getFullYear()));
+}
+function fmtRp(n){ if(n===''||n===null||n===undefined||isNaN(Number(n))) return ''; return Math.round(Number(n)).toLocaleString('id-ID'); }
+function parseNum(v){ if(typeof v==='number') return v; const s=String(v??'').replace(/[^0-9]/g,''); return s===''?'':Number(s); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
+
+/* ============================================================
+   STATE DEFAULT (contoh: Rehab Rumah Dinas KPPN Pekalongan)
+============================================================ */
+const ITEM_EX=[
+  {u:'Pekerjaan Lantai',v:'1',s:'Ls',h:'40103121.22',hp:''},
+  {u:'PEKERJAAN DINDING',v:'1',s:'Ls',h:'8215824.57',hp:''},
+  {u:'PEKERJAAN LANGIT-LANGIT',v:'1',s:'Ls',h:'54850590.54',hp:''},
+  {u:'PEKERJAAN PINTU DAN JENDELA',v:'1',s:'Ls',h:'17284073',hp:''},
+  {u:'PEKERJAAN BACKDROP DINDING',v:'1',s:'Ls',h:'99881000',hp:''},
+  {u:'PEKERJAAN RALLING TANGGA',v:'1',s:'Ls',h:'8847517.8',hp:''},
+  {u:'PEKERJAAN INSTALASI LISTRIK',v:'1',s:'Ls',h:'20773106',hp:''},
+  {u:'PEKERJAAN PENGECATAN',v:'1',s:'Ls',h:'2165680',hp:''},
+  {u:'BIAYA PENERAPAN SMKK',v:'1',s:'Ls',h:'4012500',hp:''}
+];
+function seedRef(){
+  return {
+    satker:[{id:'rsk1',nama:'Kantor Pelayanan Perbendaharaan Negara Pekalongan',alamat:'JL. BAHAGIA NO 44',telp:'(0285) 421476',faks:'(0285) 421479',kota:'Pekalongan',lokasi:'Kota Pekalongan',website:'www.djpb.kemenkeu.go.id/kppn/pekalongan',sumberDana:'DIPA Kantor Pelayanan Perbendaharaan Negara Pekalongan',kopMode:'teks',k1:'KEMENTERIAN KEUANGAN REPUBLIK INDONESIA',k2:'DIREKTORAT JENDERAL PERBENDAHARANA',k3:'KANTOR WILAYAH DIREKTORAT JENDERAL PERBENDAHARANA PROVINSI JAWA TENGAH',k4:'KANTOR PELAYANAN PERBENDAHARANA NEGARA TIPE A1 PEKALONGAN',kalamat:'JALAN BAHAGIA NO. 44, PEKALONGAN 51117; TELEPON (0285) 421476; FAKSIMILE (0285) 421479',klaman:'LAMAN www.djpb.kemenkeu.go.id/kppn/pekalongan',klogo:'',kimg:''}],
+    pejabat:[
+      {id:'rpj1',nama:'Darmawan',nip:'19700805 199703 1 001',jabatan:'kpa'},
+      {id:'rpj2',nama:'Srudono',nip:'19691206 199012 1 001',jabatan:'ppk'},
+      {id:'rpj3',nama:'Ida Nurkayadi',nip:'198404212003121002',jabatan:'pbj'},
+      {id:'rpj4',nama:'Mohamad Imron',nip:'198408062003121004',jabatan:'terima'}
+    ],
+    penyedia:[{id:'rpn1',nama:'PT GHIFARI KONSTRUKSI INOVASI',alamat:'Jalan Terusan Pembangunan 19A Garut',telp:'62 823 1840 2634',direktur:'MUHAMAD ILHAM ARDIAN AL-GHIFARI',npwp:'96.256.075.1-422.000',email:'ghifarikonstruksi@gmail.com',rek:'1770024760289',bank:'Bank Mandiri',aktaNo:'02',aktaTgl:'Tanggal 06 Maret 2024',aktaNotaris:'Moch Rezki, S.H, M.Kn',logo:''}],
+    rincian:[{id:'rrc1',nama:'Contoh — Rehab Rumdin Kav.3/11/12 KPPN Pekalongan (9 item)',items:JSON.parse(JSON.stringify(ITEM_EX))}]
+  };
+}
+function DEFAULTS(){ return {
+  versi:1, meta:{ id:'p'+Date.now(), dibuat:new Date().toISOString() },
+  kop:{
+    mode:'teks',
+    baris1:'KEMENTERIAN KEUANGAN REPUBLIK INDONESIA',
+    baris2:'DIREKTORAT JENDERAL PERBENDAHARANA',
+    baris3:'KANTOR WILAYAH DIREKTORAT JENDERAL PERBENDAHARANA PROVINSI JAWA TENGAH',
+    baris4:'KANTOR PELAYANAN PERBENDAHARANA NEGARA TIPE A1 PEKALONGAN',
+    alamat:'JALAN BAHAGIA NO. 44, PEKALONGAN 51117; TELEPON (0285) 421476; FAKSIMILE (0285) 421479',
+    laman:'LAMAN www.djpb.kemenkeu.go.id/kppn/pekalongan',
+    logo:'', img:'', scale:'1'
+  },
+  logoPenyedia:'',
+  proyek:{
+    nama:'PENAMBAHAN NILAI GEDUNG DAN BANGUNAN REHABILITASI RUMAH DINAS KAV.3, 11 DAN 12 KPPN PEKALONGAN TA 2025',
+    dipa:'DIPA-015.08.2.527315/2025', dipaTgl:'2024-12-02', ta:'2025',
+    satker:'Kantor Pelayanan Perbendaharaan Negara Pekalongan',
+    alamat:'JL. BAHAGIA NO 44', telp:'(0285) 421476', faks:'(0285) 421479',
+    lokasi:'Kota Pekalongan', kota:'Pekalongan',
+    sumberDana:'DIPA Kantor Pelayanan Perbendaharaan Negara Pekalongan',
+    website:'www.djpb.kemenkeu.go.id/kppn/pekalongan'
+  },
+  pihak:{
+    kpaNama:'Darmawan', kpaNip:'19700805 199703 1 001',
+    ppkNama:'Srudono', ppkNip:'19691206 199012 1 001', ppkJabatan:'Kepala Seksi Verifikasi dan Akuntansi',
+    pbjNama:'Ida Nurkayadi', pbjNip:'198404212003121002', pbjJabatan:'Staf Seksi MSKI',
+    terimaNama:'Mohamad Imron', terimaNip:'198408062003121004',
+    bendaharaNama:'',
+    penNama:'PT GHIFARI KONSTRUKSI INOVASI',
+    penAlamat:'Jalan Terusan Pembangunan 19A Garut', penTelp:'62 823 1840 2634',
+    penDirektur:'MUHAMAD ILHAM ARDIAN AL-GHIFARI',
+    penNpwp:'96.256.075.1-422.000', penEmail:'ghifarikonstruksi@gmail.com',
+    penRek:'1770024760289', penBank:'Bank Mandiri',
+    aktaNo:'02', aktaTgl:'Tanggal 06 Maret 2024', aktaNotaris:'Moch Rezki, S.H, M.Kn',
+    rev1Nama:'TB. Sumber Rejeki Rawu', rev1Dir:'-', rev1Almt:'Ciwaru Serang Banten',
+    rev2Nama:'Sehati Grafika', rev2Dir:'Handi Burhanudin', rev2Almt:'-'
+  },
+  nilai:{ ppnPct:11, negoDpp:'', pembulatan:'', uangMukaPct:30, retensiPct:5, jangkaWaktu:55, lingkup:'Pengadaan Barang/Jasa' },
+  items: JSON.parse(JSON.stringify(ITEM_EX)),
+  jadwal:{
+    sprint:{tgl:'2025-10-20',no:'NOMOR ND-70/KPN.140603/2025'},
+    hps:{tgl:'2025-10-20',no:''},
+    undangan:{tgl:'2025-10-23',no:'UND-72-10/KPN.140603/PBJ/2025'},
+    eva:{tgl:'2025-10-23',no:'BA-73-10/KPN.140603/PBJ-EV.KUALIF/2025'},
+    penetapan:{tgl:'2025-10-27',no:'SP-74-10/KPN.140603/PENETAPAN-PBJ/2025'},
+    klar:{tgl:'2025-10-27',no:'BA-76-10/KPN.140603/PBJ-EV.NEGO/2025'},
+    pengumuman:{tgl:'2025-10-27',no:'PENG-77-10/KPN.140603/PBJ/2025'},
+    sppbj:{tgl:'2025-10-27',no:'SPPBJ-78-10/KPN.140603/PPK/2025'},
+    spk:{tgl:'2025-10-29',no:'SPK-79-10/PPK/2025'},
+    spmk:{tgl:'2025-10-29',no:'SPMK-80-10/PPK/2025'},
+    bapUm:{tgl:'2025-11-28',no:'BAP-81/KPN.140605/2025'},
+    bapp:{tgl:'2025-12-17',no:'BAP-82/KPN.140605/2025'},
+    bast:{tgl:'2025-12-17',no:'BAST-83/KPN.140603/2025'},
+    bap:{tgl:'2025-12-17',no:'BAP-84/KPN.140603/2025'},
+    mulai:{tgl:'2025-10-31',no:''},
+    selesai:{tgl:'2025-12-19',no:''},
+    tagihan:{tgl:'2025-12-19',no:''}
+  },
+  bayar:{ fisik:'' },
+  misc:{ penawaranNo:'', tagihKota:'', kuitansiNo:'', kuitansiAkun:'1705.994.001.001.C.523111' },
+  cetak:{ sel:{sprint:1,hps1:1,hps:1,pakta:1,und:1,penawaran:1,rab:1,eva:1,klar:1,lamp:1,tetap:1,peng:1,spk:1,rabspk:1,bapp:1,bast:1,bap:1,tagih:1,kuitansi:1} },
+  ref: seedRef(),
+  saved: []
+};}
+
+/* ============================================================
+   PENYIMPANAN (localStorage) + SERVER (Cloudflare D1 via /api)
+============================================================ */
+const LS_KEY='kontrak-app-state-v1';
+let memStore=null;
+function lsGet(){ try{ return localStorage.getItem(LS_KEY); }catch(e){ return memStore; } }
+function lsSet(v){ try{ localStorage.setItem(LS_KEY,v); return true; }catch(e){ memStore=v; return false; } }
+function lsOk(){ try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; }catch(e){ return false; } }
+const CAN_LS=lsOk();
+
+function normalize(st){ const d=DEFAULTS(); const out=JSON.parse(JSON.stringify(d));
+  for(const k of ['kop','proyek','pihak','nilai','jadwal','bayar','misc','meta']){ if(st&&st[k]) Object.assign(out[k],st[k]); }
+  if(st&&Array.isArray(st.items)&&st.items.length) out.items=st.items.map(it=>({u:it.u??'',v:it.v??'',s:it.s??'',h:it.h??'',hp:it.hp??''}));
+  if(st&&st.logoPenyedia) out.logoPenyedia=st.logoPenyedia;
+  if(st&&st.cetak&&st.cetak.sel) out.cetak.sel=st.cetak.sel;
+  if(st&&st.ref){ out.ref={satker:Array.isArray(st.ref.satker)?st.ref.satker:out.ref.satker, pejabat:Array.isArray(st.ref.pejabat)?st.ref.pejabat:out.ref.pejabat, penyedia:Array.isArray(st.ref.penyedia)?st.ref.penyedia:out.ref.penyedia, rincian:Array.isArray(st.ref.rincian)?st.ref.rincian:out.ref.rincian}; }
+  if(st&&Array.isArray(st.saved)) out.saved=st.saved;
+  return out;
+}
+let S=(function(){ const raw=lsGet(); if(raw){ try{ return normalize(JSON.parse(raw)); }catch(e){} } return DEFAULTS(); })();
+
+let saveTimer=null;
+function saveSoon(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveNow,400); }
+function saveNow(){
+  S.meta.disimpan=new Date().toISOString();
+  const ok=lsSet(JSON.stringify(S));
+  const st=$('#statusTxt');
+  if(st){ st.textContent = ok ? ('Tersimpan otomatis '+new Date().toLocaleTimeString('id-ID')) : 'Mode pratinjau: penyimpanan browser tidak tersedia (data ada di memori)'; }
+}
+function getPath(p){ return p.split('.').reduce((o,k)=>o&&o[k],S); }
+function setPath(p,v){ const ks=p.split('.'); let o=S; for(let i=0;i<ks.length-1;i++){ o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
+
+/* --- Cloudflare D1 (opsional): aktif bila /api/projects tersedia --- */
+let API_OK=false;
+async function apiCheck(){ try{ const r=await fetch('/api/projects',{cache:'no-store'}); API_OK=r.ok; }catch(e){ API_OK=false; }
+  $('#btnCloudSave').style.display=API_OK?'':'none'; $('#btnCloudLoad').style.display=API_OK?'':'none';
+  if(API_OK){ apiList(); } return API_OK; }
+async function apiList(){ try{ const r=await fetch('/api/projects',{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
+  const sel=$('#cloudSel'); sel.style.display=''; sel.innerHTML='<option value="">— pilih proyek server —</option>'+
+    (j||[]).map(p=>`<option value="${esc(p.id)}">${esc(p.nama||p.id)} · ${esc((p.updated_at||'').slice(0,16).replace('T',' '))}</option>`).join('');
+}catch(e){} }
+async function apiSave(){ try{
+  const r=await fetch('/api/projects/'+encodeURIComponent(S.meta.id),{method:'PUT',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({nama:(S.proyek.nama||'Proyek').slice(0,120), data:JSON.stringify(S)})});
+  if(!r.ok) throw new Error('HTTP '+r.status); toast('Tersimpan ke server (D1) ✔'); apiList();
+}catch(e){ toast('Gagal simpan ke server: '+e.message); } }
+async function apiLoad(id){ try{
+  const r=await fetch('/api/projects/'+encodeURIComponent(id),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
+  const j=await r.json(); const st=typeof j.data==='string'?JSON.parse(j.data):j.data;
+  const curRef=S.ref, curSaved=S.saved;
+  S=normalize(st); S.ref=curRef; S.saved=curSaved;
+  rebuildAll(); saveNow(); toast('Proyek dimuat dari server ✔');
+}catch(e){ toast('Gagal muat dari server: '+e.message); } }
+
+/* ============================================================
+   HITUNGAN INTI (menggantikan rantai formula Excel)
+============================================================ */
+function num(v){ if(v===''||v===null||v===undefined) return 0; const n=Number(v); return isNaN(n)?0:n; }
+function C(){
+  const ppn=num(S.nilai.ppnPct)/100;
+  // RAB dari item (hp kosong = ikut harga HPS)
+  let rabDpp=0;
+  const rows=S.items.map(it=>{ const hp=(it.hp!==''&&it.hp!==null&&it.hp!==undefined)?num(it.hp):num(it.h);
+    const v=num(it.v); const val=v*hp; rabDpp+= (it.s||it.h||it.hp)? val:0; return {it,hp,v,val}; });
+  const rabPpn=rabDpp*ppn, rabTotal=rabDpp+rabPpn, rabBulat=Math.round(rabTotal);
+  // negosiasi & kontrak
+  const negoDpp=(S.nilai.negoDpp===''||S.nilai.negoDpp===null||S.nilai.negoDpp===undefined)?rabDpp:num(S.nilai.negoDpp);
+  const klarPpn=negoDpp*ppn, klarTotal=negoDpp+klarPpn;
+  const kontrak=(S.nilai.pembulatan===''||S.nilai.pembulatan===null||S.nilai.pembulatan===undefined)?Math.round(klarTotal):num(S.nilai.pembulatan);
+  const um=kontrak*num(S.nilai.uangMukaPct)/100, umDpp=um/(1+ppn), ppnUm=um-umDpp;
+  const retensi=kontrak*num(S.nilai.retensiPct)/100;
+  const fisik=(S.bayar.fisik===''||S.bayar.fisik===null||S.bayar.fisik===undefined)?(kontrak-um):num(S.bayar.fisik);
+  const fisikDpp=fisik/(1+ppn), ppnFisik=fisik-fisikDpp;
+  const totalBayar=um+fisik, sisa=kontrak-totalBayar;
+  // skala proporsional harga nego utk RAB-SPK
+  const scale=rabDpp>0? negoDpp/rabDpp : 1;
+  return {ppn,rows,rabDpp,rabPpn,rabTotal,rabBulat,negoDpp,klarPpn,klarTotal,kontrak,um,umDpp,ppnUm,retensi,fisik,fisikDpp,ppnFisik,totalBayar,sisa,scale,
+    terb:{ rab:terbilangRp(rabBulat), kontrak:terbilangRp(kontrak), fisik:terbilangRp(Math.round(fisik)) }};
+}
+
+/* ============================================================
+   PANEL INPUT (schema-driven)
+============================================================ */
+const SECTIONS=[
+ {id:'kop',title:'🏛 Kop Surat & Logo',open:true,fields:[
+   {p:'kop.mode',l:'Mode kop',t:'select',o:[['teks','Teks (diketik)'],['gambar','Gambar kop unggahan']]},
+   {p:'kop.baris1',l:'Kop baris 1',t:'text'},
+   {p:'kop.baris2',l:'Kop baris 2',t:'text'},
+   {p:'kop.baris3',l:'Kop baris 3',t:'text'},
+   {p:'kop.baris4',l:'Kop baris 4',t:'text'},
+   {p:'kop.alamat',l:'Alamat & kontak (baris kecil)',t:'area'},
+   {p:'kop.laman',l:'Laman',t:'text'},
+   {p:'kop.scale',l:'Skala huruf kop (1 = normal; 0.85 lebih kecil; 1.1 lebih besar)',t:'text'},
+   {p:'kop.logo',l:'Logo kiri (untuk kop teks)',t:'file'},
+   {p:'kop.img',l:'Gambar kop lengkap (menggantikan teks)',t:'file',hint:'Unggah pindaian kop resmi satker (mis. kop KPPN). Kosongkan bila memakai kop teks.'},
+   {p:'logoPenyedia',l:'Logo penyedia (untuk Penawaran/RAB/Tagihan)',t:'file'}
+ ]},
+ {id:'proyek',title:'📁 Data Proyek',open:true,fields:[
+   {refbar:'satker'},
+   {p:'proyek.nama',l:'Nama Pekerjaan / Paket',t:'area'},
+   {p:'proyek.dipa',l:'Nomor DIPA',t:'text'},
+   {p:'proyek.dipaTgl',l:'Tanggal DIPA',t:'date'},
+   {p:'proyek.ta',l:'Tahun Anggaran',t:'text'},
+   {p:'proyek.satker',l:'Satker / Instansi',t:'text'},
+   {p:'proyek.alamat',l:'Alamat satker',t:'text'},
+   {p:'proyek.telp',l:'Telepon',t:'text'},
+   {p:'proyek.faks',l:'Faksimile',t:'text'},
+   {p:'proyek.lokasi',l:'Lokasi pekerjaan',t:'text'},
+   {p:'proyek.kota',l:'Kota (untuk "kota, tanggal" ttd)',t:'text'},
+   {p:'proyek.sumberDana',l:'Sumber Dana',t:'text'},
+   {p:'proyek.website',l:'Laman / website',t:'text'}
+ ]},
+ {id:'pihak',title:'👥 Para Pihak',open:true,fields:[
+   {sub:'Pejabat Satker'},
+   {refbar:'pejabat'},
+   {p:'pihak.kpaNama',l:'Kuasa Pengguna Anggaran (KPA)',t:'text'},
+   {p:'pihak.kpaNip',l:'NIP KPA',t:'text'},
+   {p:'pihak.ppkNama',l:'Pejabat Pembuat Komitmen (PPK)',t:'text'},
+   {p:'pihak.ppkNip',l:'NIP PPK',t:'text'},
+   {p:'pihak.ppkJabatan',l:'Jabatan PPK (untuk Pakta Integritas)',t:'text'},
+   {p:'pihak.pbjNama',l:'Pejabat Pengadaan Barang/Jasa',t:'text'},
+   {p:'pihak.pbjNip',l:'NIP Pejabat Pengadaan',t:'text'},
+   {p:'pihak.pbjJabatan',l:'Jabatan Pejabat Pengadaan (untuk Pakta Integritas)',t:'text'},
+   {p:'pihak.terimaNama',l:'Pejabat Penerima Hasil Pekerjaan',t:'text'},
+   {p:'pihak.terimaNip',l:'NIP Penerima',t:'text'},
+   {p:'pihak.bendaharaNama',l:'Bendahara Pengeluaran (opsional)',t:'text'},
+   {sub:'Penyedia Barang/Jasa'},
+   {refbar:'penyedia'},
+   {p:'pihak.penNama',l:'Nama Penyedia',t:'text'},
+   {p:'pihak.penAlamat',l:'Alamat penyedia',t:'text'},
+   {p:'pihak.penTelp',l:'Telepon penyedia',t:'text'},
+   {p:'pihak.penDirektur',l:'Nama Direktur',t:'text'},
+   {p:'pihak.penNpwp',l:'NPWP',t:'text'},
+   {p:'pihak.penEmail',l:'Email',t:'text'},
+   {p:'pihak.penRek',l:'Nomor Rekening',t:'text'},
+   {p:'pihak.penBank',l:'Bank',t:'text'},
+   {p:'pihak.aktaNo',l:'Akta Pendirian — Nomor',t:'text'},
+   {p:'pihak.aktaTgl',l:'Akta Pendirian — Tanggal',t:'text'},
+   {p:'pihak.aktaNotaris',l:'Akta Pendirian — Notaris',t:'text'},
+   {sub:'Rekanan Survey HPS (2 penyedia)'},
+   {p:'pihak.rev1Nama',l:'Rekanan 1 — Nama',t:'text'},
+   {p:'pihak.rev1Dir',l:'Rekanan 1 — Direktur',t:'text'},
+   {p:'pihak.rev1Almt',l:'Rekanan 1 — Alamat',t:'text'},
+   {p:'pihak.rev2Nama',l:'Rekanan 2 — Nama',t:'text'},
+   {p:'pihak.rev2Dir',l:'Rekanan 2 — Direktur',t:'text'},
+   {p:'pihak.rev2Almt',l:'Rekanan 2 — Alamat',t:'text'}
+ ]},
+ {id:'nilai',title:'💰 Nilai, Pajak & Waktu',open:true,fields:[
+   {p:'nilai.ppnPct',l:'PPN (%)',t:'num'},
+   {p:'nilai.negoDpp',l:'DPP hasil negosiasi (Rp)',t:'num',hint:'Kosongkan = otomatis sama dengan total RAB'},
+   {p:'nilai.pembulatan',l:'Pembulatan nilai kontrak (Rp)',t:'num',hint:'Kosongkan = otomatis dibulatkan ke rupiah'},
+   {p:'nilai.uangMukaPct',l:'Uang muka (%)',t:'num'},
+   {p:'nilai.retensiPct',l:'Retensi / jaminan pemeliharaan (%)',t:'num'},
+   {p:'nilai.jangkaWaktu',l:'Jangka waktu pekerjaan (hari kalender)',t:'num'},
+   {p:'nilai.lingkup',l:'Lingkup pekerjaan',t:'text'},
+   {info:true}
+ ]},
+ {id:'items',title:'📋 Rincian Pekerjaan (HPS / RAB)',open:true,custom:'items'},
+ {id:'jadwal',title:'🗓 Register Nomor & Tanggal Dokumen',open:true,custom:'jadwal'},
+ {id:'bayar',title:'🧾 Pembayaran & Lain-lain',open:true,fields:[
+   {p:'bayar.fisik',l:'Nilai fisik dibayar s/d BAP ini (Rp)',t:'num',hint:'Kosongkan = otomatis sisa kontrak setelah uang muka'},
+   {p:'misc.penawaranNo',l:'Nomor surat penawaran penyedia',t:'text'},
+   {p:'misc.tagihKota',l:'Kota pada surat tagihan (kosong = kota proyek)',t:'text'},
+   {p:'misc.kuitansiNo',l:'Nomor bukti kuitansi',t:'text'},
+   {p:'misc.kuitansiAkun',l:'Kode akun kuitansi',t:'text'}
+ ]}
+];
+
+function fieldHtml(f,i){
+  if(f.info) return `<div id="nilaiInfo"></div>`;
+  if(f.refbar) return refbarHtml(f.refbar);
+  if(f.sub) return `<div class="subttl">${esc(f.sub)}</div>`;
+  const v=getPath(f.p);
+  let inp='';
+  if(f.t==='text') inp=`<input type="text" data-p="${f.p}" value="${esc(v)}">`;
+  else if(f.t==='date') inp=`<input type="date" data-p="${f.p}" value="${esc(v)}">`;
+  else if(f.t==='area') inp=`<textarea data-p="${f.p}">${esc(v)}</textarea>`;
+  else if(f.t==='num') inp=`<input type="text" inputmode="numeric" class="num" data-p="${f.p}" data-num="1" value="${esc(v??'')}" placeholder="${f.ph||''}">`;
+  else if(f.t==='select') inp=`<select data-p="${f.p}">${f.o.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`;
+  else if(f.t==='file'){
+    const has=!!v;
+    inp=`<input type="file" accept="image/*" data-file="${f.p}" style="display:none" id="file_${i}">
+         <button class="btn" style="background:#ccfbf1;color:#115e59" onclick="document.getElementById('file_${i}').click()">Pilih gambar…</button>
+         <div class="fprev">${has?`<img src="${v}"> Sudah ada gambar`:'Belum ada gambar'}</div>`;
+  }
+  return `<label class="f">${esc(f.l)}</label>${inp}${f.hint?`<div class="hint">${esc(f.hint)}</div>`:''}`;
+}
+
+/* ============================================================
+   SUB-MENU INPUT: PROYEK / REFERENSI / TERSIMPAN
+============================================================ */
+const TABS=[['proyek','📁 Proyek'],['ref','📚 Referensi'],['saved','🗄 Tersimpan']];
+let CURTAB='proyek';
+const JAB_LABEL={kpa:'KPA',ppk:'PPK',pbj:'Pejabat Pengadaan',terima:'Penerima Hasil'};
+const PJMAP={kpa:['kpaNama','kpaNip'],ppk:['ppkNama','ppkNip'],pbj:['pbjNama','pbjNip'],terima:['terimaNama','terimaNip']};
+
+function refbarHtml(kind){
+  if(kind==='satker'){
+    const opts=(S.ref.satker||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.nama)}</option>`).join('');
+    return `<div class="refbar"><span title="Referensi">📚</span><select data-refapply="satker"><option value="">— pakai referensi satker —</option>${opts}</select><button type="button" class="mini" data-refsave="satker">➕ Simpan</button></div>`;
+  }
+  if(kind==='penyedia'){
+    const opts=(S.ref.penyedia||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.nama)}</option>`).join('');
+    return `<div class="refbar"><span>📚</span><select data-refapply="penyedia"><option value="">— pakai referensi penyedia —</option>${opts}</select><button type="button" class="mini" data-refsave="penyedia">➕ Simpan</button></div>`;
+  }
+  if(kind==='pejabat'){
+    const grp=j=>(S.ref.pejabat||[]).filter(p=>p.jabatan===j).map(p=>`<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join('');
+    return `<div class="refbar col">
+      <div><label class="f">📚 Referensi — KPA</label><select data-pjfill="kpa"><option value="">— pilih —</option>${grp('kpa')}</select></div>
+      <div><label class="f">PPK</label><select data-pjfill="ppk"><option value="">— pilih —</option>${grp('ppk')}</select></div>
+      <div><label class="f">Pejabat Pengadaan</label><select data-pjfill="pbj"><option value="">— pilih —</option>${grp('pbj')}</select></div>
+      <div><label class="f">Penerima Hasil</label><select data-pjfill="terima"><option value="">— pilih —</option>${grp('terima')}</select></div>
+      <div style="grid-column:1/-1"><button type="button" class="mini" data-refsave="pejabat">➕ Simpan 4 pejabat saat ini ke referensi</button></div>
+    </div>`;
+  }
+  if(kind==='rincian'){
+    const opts=(S.ref.rincian||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.nama)}</option>`).join('');
+    return `<div class="refbar"><span>📚</span><select data-refapply="rincian"><option value="">— muat template rincian —</option>${opts}</select><button type="button" class="mini" data-refsave="rincian">💾 Simpan sbg template</button></div>`;
+  }
+  return '';
+}
+
+function applyRef(kind,id){
+  const lib=S.ref[kind]||[]; const r=lib.find(x=>x.id===id); if(!r) return;
+  if(kind==='satker'){
+    Object.assign(S.proyek,{satker:r.nama||'', alamat:r.alamat||'', telp:r.telp||'', faks:r.faks||'', kota:r.kota||'', lokasi:r.lokasi||'', website:r.website||'', sumberDana:r.sumberDana||''});
+    Object.assign(S.kop,{mode:r.kopMode||'teks', baris1:r.k1||'', baris2:r.k2||'', baris3:r.k3||'', baris4:r.k4||'', alamat:r.kalamat||'', laman:r.klaman||'', logo:r.klogo||'', img:r.kimg||''});
+    toast('Referensi satker diterapkan');
+  } else if(kind==='penyedia'){
+    Object.assign(S.pihak,{penNama:r.nama||'', penAlamat:r.alamat||'', penTelp:r.telp||'', penDirektur:r.direktur||'', penNpwp:r.npwp||'', penEmail:r.email||'', penRek:r.rek||'', penBank:r.bank||'', aktaNo:r.aktaNo||'', aktaTgl:r.aktaTgl||'', aktaNotaris:r.aktaNotaris||''});
+    S.logoPenyedia=r.logo||'';
+    toast('Referensi penyedia diterapkan');
+  } else if(kind==='rincian'){
+    S.items=JSON.parse(JSON.stringify(r.items||[]));
+    toast('Template rincian dimuat');
+  }
+  buildForm(); refresh(false); saveNow();
+}
+
+function applyPejabat(jab,id){
+  const p=(S.ref.pejabat||[]).find(x=>x.id===id); if(!p) return;
+  const m=PJMAP[jab]; if(!m) return;
+  S.pihak[m[0]]=p.nama; S.pihak[m[1]]=p.nip||'';
+  buildForm(); refresh(false); saveNow(); toast(p.nama+' → '+JAB_LABEL[jab]);
+}
+
+function saveRef(kind){
+  if(kind==='satker'){
+    const def=S.proyek.satker||'';
+    askName('Simpan referensi satker sebagai:', def, nama=>{
+      const r={id:'r'+Date.now(), nama:(nama||def).trim()||'(tanpa nama)', alamat:S.proyek.alamat, telp:S.proyek.telp, faks:S.proyek.faks, kota:S.proyek.kota, lokasi:S.proyek.lokasi, website:S.proyek.website, sumberDana:S.proyek.sumberDana, kopMode:S.kop.mode, k1:S.kop.baris1, k2:S.kop.baris2, k3:S.kop.baris3, k4:S.kop.baris4, kalamat:S.kop.alamat, klaman:S.kop.laman, klogo:S.kop.logo, kimg:S.kop.img};
+      const ex=(S.ref.satker||[]).find(x=>x.nama===r.nama);
+      if(ex){ Object.assign(ex,r); toast('Referensi satker diperbarui'); } else { S.ref.satker.unshift(r); toast('Satker baru ditambahkan ke referensi'); }
+      saveNow(); buildForm();
+    });
+  } else if(kind==='penyedia'){
+    const def=S.pihak.penNama||'';
+    askName('Simpan referensi penyedia sebagai:', def, nama=>{
+      const r={id:'r'+Date.now(), nama:(nama||def).trim()||'(tanpa nama)', alamat:S.pihak.penAlamat, telp:S.pihak.penTelp, direktur:S.pihak.penDirektur, npwp:S.pihak.penNpwp, email:S.pihak.penEmail, rek:S.pihak.penRek, bank:S.pihak.penBank, aktaNo:S.pihak.aktaNo, aktaTgl:S.pihak.aktaTgl, aktaNotaris:S.pihak.aktaNotaris, logo:S.logoPenyedia};
+      const ex=(S.ref.penyedia||[]).find(x=>x.nama===r.nama);
+      if(ex){ Object.assign(ex,r); toast('Referensi penyedia diperbarui'); } else { S.ref.penyedia.unshift(r); toast('Penyedia baru ditambahkan ke referensi'); }
+      saveNow(); buildForm();
+    });
+  } else if(kind==='pejabat'){
+    [['kpa',S.pihak.kpaNama,S.pihak.kpaNip],['ppk',S.pihak.ppkNama,S.pihak.ppkNip],['pbj',S.pihak.pbjNama,S.pihak.pbjNip],['terima',S.pihak.terimaNama,S.pihak.terimaNip]].forEach(([j,n,nip])=>{
+      if(!n) return;
+      const ex=(S.ref.pejabat||[]).find(x=>x.nama===n);
+      if(ex){ ex.nip=nip||''; ex.jabatan=j; } else S.ref.pejabat.unshift({id:'r'+Date.now()+Math.random().toString(36).slice(2,6), nama:n, nip:nip||'', jabatan:j});
+    });
+    toast('Pejabat disimpan ke referensi'); saveNow(); buildForm();
+  } else if(kind==='rincian'){
+    askName('Simpan template rincian sebagai:', S.proyek.nama||'', nama=>{
+      S.ref.rincian.unshift({id:'r'+Date.now(), nama:(nama||'Template').trim()||'Template', items:JSON.parse(JSON.stringify(S.items))});
+      toast('Template rincian disimpan'); saveNow(); buildForm();
+    });
+  }
+}
+
+function delRef(kind,id){
+  confirmAsk('Hapus item referensi ini?', ()=>{
+    S.ref[kind]=(S.ref[kind]||[]).filter(x=>x.id!==id);
+    saveNow(); buildForm(); toast('Referensi dihapus');
+  });
+}
+
+function saveSnapshot(){
+  const st=JSON.parse(JSON.stringify(S)); st.saved=[];
+  S.saved.unshift({id:'s'+Date.now(), nama:(S.proyek.nama||'Proyek').slice(0,90), ts:new Date().toISOString(), state:st});
+  saveNow(); buildForm(); toast('Snapshot proyek disimpan');
+}
+function openSnapshot(id){
+  const s=(S.saved||[]).find(x=>x.id===id); if(!s) return;
+  const curRef=S.ref, curSaved=S.saved;
+  S=normalize(s.state||{}); S.ref=curRef; S.saved=curSaved;
+  rebuildAll(); saveNow(); toast('Proyek dibuka dari snapshot');
+}
+function delSnapshot(id){
+  confirmAsk('Hapus snapshot ini?', ()=>{
+    S.saved=(S.saved||[]).filter(x=>x.id!==id);
+    saveNow(); buildForm(); toast('Snapshot dihapus');
+  });
+}
+
+function refTabHtml(){
+  const st=(S.ref.satker||[]), pj=(S.ref.pejabat||[]), pn=(S.ref.penyedia||[]), rc=(S.ref.rincian||[]);
+  const empty=(cols)=>`<tr><td colspan="${cols}" style="color:#94a3b8">Belum ada — isi di tab Proyek lalu tekan ➕ Simpan</td></tr>`;
+  return `<div class="hint lib"><b>Referensi</b> = kamus data yang sering dipakai ulang (satker & kop, pejabat, penyedia, rincian pekerjaan).<br>
+  <b>Mengisi:</b> di tab 📁 Proyek, isi datanya lalu tekan tombol <b>➕ Simpan</b> pada kotak hijau "Referensi".<br>
+  <b>Memakai:</b> pilih dari dropdown referensi tersebut, atau tekan tombol <b>Pakai</b> di bawah. Referensi ikut tersimpan pada Export JSON & server (D1).</div>
+  <section class="card open"><h3>🏛 Satker &amp; Kop Surat <span style="font-weight:400;color:#94a3b8">(${st.length})</span><div class="car">▶</div></h3><div class="f">
+    <table class="libt"><thead><tr><th>Satker</th><th style="width:110px">Kota</th><th style="width:150px">Aksi</th></tr></thead><tbody>
+    ${st.map(r=>`<tr><td>${esc(r.nama)}</td><td>${esc(r.kota||'')}</td><td><button type="button" class="mini" data-refuse="satker" data-refuseid="${esc(r.id)}">Pakai</button> <button type="button" class="mini danger" data-refdel="satker" data-refdelid="${esc(r.id)}">✕</button></td></tr>`).join('')||empty(3)}
+    </tbody></table></div></section>
+  <section class="card open"><h3>👤 Pejabat <span style="font-weight:400;color:#94a3b8">(${pj.length})</span><div class="car">▶</div></h3><div class="f">
+    <div class="hint">Dipakai lewat dropdown di tab Proyek → Para Pihak.</div>
+    <table class="libt"><thead><tr><th>Nama</th><th>NIP</th><th style="width:130px">Jabatan</th><th style="width:60px">Aksi</th></tr></thead><tbody>
+    ${pj.map(p=>`<tr><td>${esc(p.nama)}</td><td>${esc(p.nip||'')}</td><td>${esc(JAB_LABEL[p.jabatan]||p.jabatan||'')}</td><td><button type="button" class="mini danger" data-refdel="pejabat" data-refdelid="${esc(p.id)}">✕</button></td></tr>`).join('')||empty(4)}
+    </tbody></table></div></section>
+  <section class="card open"><h3>🏢 Penyedia Barang/Jasa <span style="font-weight:400;color:#94a3b8">(${pn.length})</span><div class="car">▶</div></h3><div class="f">
+    <table class="libt"><thead><tr><th>Penyedia</th><th>Direktur</th><th style="width:150px">Aksi</th></tr></thead><tbody>
+    ${pn.map(r=>`<tr><td>${esc(r.nama)}</td><td>${esc(r.direktur||'')}</td><td><button type="button" class="mini" data-refuse="penyedia" data-refuseid="${esc(r.id)}">Pakai</button> <button type="button" class="mini danger" data-refdel="penyedia" data-refdelid="${esc(r.id)}">✕</button></td></tr>`).join('')||empty(3)}
+    </tbody></table></div></section>
+  <section class="card open"><h3>📋 Template Rincian Pekerjaan <span style="font-weight:400;color:#94a3b8">(${rc.length})</span><div class="car">▶</div></h3><div class="f">
+    <table class="libt"><thead><tr><th>Template</th><th style="width:80px">Item</th><th style="width:150px">Aksi</th></tr></thead><tbody>
+    ${rc.map(r=>`<tr><td>${esc(r.nama)}</td><td class="c">${(r.items||[]).length}</td><td><button type="button" class="mini" data-refuse="rincian" data-refuseid="${esc(r.id)}">Muat</button> <button type="button" class="mini danger" data-refdel="rincian" data-refdelid="${esc(r.id)}">✕</button></td></tr>`).join('')||empty(3)}
+    </tbody></table></div></section>`;
+}
+
+function savedTabHtml(){
+  const rows=(S.saved||[]);
+  return `<div class="hint lib"><b>Proyek tersimpan</b> = snapshot proyek yang pernah Anda input. Simpan setiap proyek di sini agar mudah dibuka kembali di lain waktu — referensi &amp; snapshot tersimpan di browser, dan ikut ke server D1 bila tombol <b>Simpan ke Server</b> dipakai.</div>
+  <section class="card open"><h3>🗄 Daftar Proyek Tersimpan <span style="font-weight:400;color:#94a3b8">(${rows.length})</span><div class="car">▶</div></h3><div class="f">
+    <button type="button" class="btn big" data-snap>💾 Simpan snapshot proyek aktif sekarang</button>
+    <table class="libt"><thead><tr><th>Nama Proyek</th><th style="width:120px">Disimpan</th><th style="width:140px">Aksi</th></tr></thead><tbody>
+    ${rows.map(s=>`<tr><td>${esc(s.nama)}</td><td class="small">${esc((s.ts||'').slice(0,16).replace('T',' '))}</td><td><button type="button" class="mini" data-open-snap="${esc(s.id)}">Buka</button> <button type="button" class="mini danger" data-del-snap="${esc(s.id)}">✕</button></td></tr>`).join('')||'<tr><td colspan="3" style="color:#94a3b8">Belum ada snapshot</td></tr>'}
+    </tbody></table></div></section>`;
+}
+
+function buildForm(){
+  const el=$('#input');
+  el.innerHTML=`<div id="tabs">${TABS.map(([k,l])=>`<button type="button" class="tabbtn${k===CURTAB?' on':''}" data-tab="${k}">${l}</button>`).join('')}</div><div id="inputBody"></div>`;
+  const body=$('#inputBody');
+  if(CURTAB==='ref'){ body.innerHTML=refTabHtml(); return; }
+  if(CURTAB==='saved'){ body.innerHTML=savedTabHtml(); return; }
+  body.innerHTML=`<section class="card open"><h3>❓ Cara Pakai<div class="car">▶</div></h3><div class="f">
+    <div class="hint" style="font-size:11.5px;line-height:1.55;color:#334155">
+    1. Isi <b>Data Proyek</b>, <b>Para Pihak</b>, <b>Nilai</b>, <b>Rincian</b>, dan <b>Register Dokumen</b> — atau pilih cepat dari kotak <b>📚 Referensi</b>.<br>
+    2. Semua dokumen di kanan langsung terisi otomatis — klik judulnya untuk melihat.<br>
+    3. Centang dokumen yang ingin dicetak lalu tombol <b>Cetak Terpilih</b> (target: A4).<br>
+    4. Tab <b>📚 Referensi</b>: simpan satker/pejabat/penyedia/template agar bisa dipilih kembali kapan saja. Tab <b>🗄 Tersimpan</b>: snapshot tiap proyek. Data tersimpan otomatis + Export JSON; setelah di-hosting (D1) tombol <b>Simpan/Muat ke Server</b> aktif.</div>
+  </div></section>`+
+  SECTIONS.map((sec,si)=>`<section class="card${sec.open?' open':''}" id="sec_${sec.id}">
+    <h3>${esc(sec.title)}<div class="car">▶</div></h3><div class="f">${
+      sec.custom==='items' ? `<div id="itemsEd"></div>` :
+      sec.custom==='jadwal' ? `<div id="jadwalEd"></div>` :
+      sec.fields.map((f,fi)=>fieldHtml(f,si*100+fi)).join('')
+    }</div></section>`).join('');
+  renderItems(); renderJadwal();
+}
+function onFormInput(e){
+  const t=e.target;
+  if(t.dataset.it!==undefined){ const i=+t.dataset.it,f=t.dataset.f; S.items[i][f]=(f==='u')?t.value:parseNum(t.value); saveSoon(); refresh(false); return; }
+  if(t.dataset.j!==undefined){ const k=t.dataset.j,f=t.dataset.f; S.jadwal[k][f]=t.value; saveSoon(); refresh(false); return; }
+  if(t.dataset.p){ setPath(t.dataset.p, t.dataset.num? parseNum(t.value) : t.value); saveSoon(); refresh(false); }
+}
+function onFormChange(e){
+  const t=e.target;
+  if(t.dataset.refapply!==undefined){ applyRef(t.dataset.refapply, t.value); return; }
+  if(t.dataset.pjfill){ applyPejabat(t.dataset.pjfill, t.value); return; }
+  if(t.dataset.file){ const p=t.dataset.file; const f=t.files&&t.files[0]; if(!f) return;
+    const rd=new FileReader(); rd.onload=()=>{ setPath(p,rd.result); saveSoon(); buildForm(); refresh(false); toast('Gambar dimuat'); }; rd.readAsDataURL(f); return; }
+  if(t.dataset.num && t.value!==''){ t.value=fmtRp(parseNum(t.value)); }
+}
+
+/* --- editor item --- */
+function renderItems(){
+  const el=$('#itemsEd'); if(!el) return;
+  el.innerHTML=`${refbarHtml('rincian')}<div class="hint" style="margin-bottom:6px">Baris dengan <b>Volume + Satuan + Harga</b> dihitung sebagai item. Harga Penawaran kosong = mengikuti harga HPS (untuk RAB penyedia).</div>
+  <table><thead><tr><th style="width:26px">NO</th><th>Uraian Pekerjaan</th><th style="width:70px">Vol</th><th style="width:70px">Sat</th><th style="width:120px">Harga HPS</th><th style="width:120px">Harga Penawaran</th><th style="width:30px"></th></tr></thead><tbody>
+  ${S.items.map((it,i)=>`<tr>
+    <td class="c">${i+1}</td>
+    <td><input data-it="${i}" data-f="u" value="${esc(it.u)}"></td>
+    <td><input data-it="${i}" data-f="v" value="${esc(it.v)}"></td>
+    <td><input data-it="${i}" data-f="s" value="${esc(it.s)}"></td>
+    <td><input data-it="${i}" data-f="h" value="${esc(it.h)}"></td>
+    <td><input data-it="${i}" data-f="hp" value="${esc(it.hp)}" placeholder="= HPS"></td>
+    <td class="c"><button class="del" data-delit="${i}" title="hapus">✕</button></td>
+  </tr>`).join('')}</tbody></table>
+  <button class="add" id="addItem">+ Tambah baris</button>`;
+  el.querySelector('#addItem').onclick=()=>{ S.items.push({u:'',v:'',s:'',h:'',hp:''}); renderItems(); saveSoon(); refresh(false); };
+  el.querySelectorAll('[data-delit]').forEach(b=>b.onclick=()=>{ S.items.splice(+b.dataset.delit,1); renderItems(); saveSoon(); refresh(false); });
+}
+
+/* --- editor jadwal --- */
+const JADWAL_ROWS=[
+ ['sprint','Surat Perintah PPK'],['hps','Penyusunan HPS (survey harga)'],['undangan','Undangan Calon Penyedia'],
+ ['eva','BA Evaluasi Dokumen Kualifikasi'],['penetapan','Penetapan Penyedia'],['klar','BA Klarifikasi & Negosiasi Harga'],
+ ['pengumuman','Pengumuman Penyedia'],['sppbj','SPPBJ (dokumen menyusul)'],['spk','SPK'],['spmk','SPMK'],
+ ['bapUm','BAP Uang Muka'],['bapp','BAPP — BA Pemeriksaan Pekerjaan'],['bast','BA Serah Terima Pekerjaan'],
+ ['bap','BA Pembayaran'],['mulai','Pekerjaan dimulai'],['selesai','Pekerjaan harus selesai'],['tagihan','Tagihan']
+];
+function renderJadwal(){
+  const el=$('#jadwalEd'); if(!el) return;
+  el.innerHTML=`<div class="hint" style="margin-bottom:6px">Nomor surat bebas diisi (ikuti format satker). <b>Hari & terbilang tanggal dihitung otomatis</b> dari tanggal.</div>
+  <table><thead><tr><th>Dokumen</th><th style="width:120px">Tanggal</th><th style="width:150px">Hari (oto)</th><th>Nomor Surat</th></tr></thead><tbody>
+  ${JADWAL_ROWS.map(([k,l])=>{ const j=S.jadwal[k]||{}; return `<tr>
+    <td class="uraian">${esc(l)}</td>
+    <td><input type="date" data-j="${k}" data-f="tgl" value="${esc(j.tgl||'')}"></td>
+    <td class="hariinfo" id="hari_${k}">${esc(hariOf(j.tgl))}</td>
+    <td><input data-j="${k}" data-f="no" value="${esc(j.no||'')}" placeholder="NOMOR …"></td>
+  </tr>`;}).join('')}</tbody></table>`;
+}
+
+/* --- kotak info nilai (menggantikan sel bantu Excel) --- */
+function updateInfo(){
+  const el=$('#nilaiInfo'); if(!el) return; const c=C();
+  el.innerHTML=`<b>Hitungan otomatis</b><table>
+  <tr><td>RAB — DPP</td><td>Rp ${fmtRp(c.rabDpp)}</td></tr>
+  <tr><td>RAB — PPN ${num(S.nilai.ppnPct)}%</td><td>Rp ${fmtRp(c.rabPpn)}</td></tr>
+  <tr><td>RAB — Total (harga penawaran)</td><td>Rp ${fmtRp(c.rabBulat)}</td></tr>
+  <tr><td>Nego — DPP</td><td>Rp ${fmtRp(c.negoDpp)}</td></tr>
+  <tr><td>Nego — Total + PPN</td><td>Rp ${fmtRp(c.klarTotal)}</td></tr>
+  <tr><td><b>NILAI KONTRAK (dibulatkan)</b></td><td><b>Rp ${fmtRp(c.kontrak)}</b></td></tr>
+  <tr><td>Uang muka ${num(S.nilai.uangMukaPct)}%</td><td>Rp ${fmtRp(c.um)}</td></tr>
+  <tr><td>Retensi ${num(S.nilai.retensiPct)}%</td><td>Rp ${fmtRp(c.retensi)}</td></tr>
+  <tr><td>Pembayaran fisik s/d BAP</td><td>Rp ${fmtRp(c.fisik)}</td></tr>
+  <tr><td>Sisa kontrak</td><td>Rp ${fmtRp(c.sisa)}</td></tr>
+  </table>`;
+}
+
+/* ============================================================
+   DAFTAR DOKUMEN, PRATINJAU & CETAK
+============================================================ */
+let ACTIVE='sprint';
+function buildList(){
+  const w=$('#dlwrap');
+  w.innerHTML=DOCS.map((d,i)=>`<div class="dl${d.id===ACTIVE?' act':''}" data-id="${d.id}">
+    <input type="checkbox" data-sel="${d.id}" ${S.cetak.sel[d.id]?'checked':''}>
+    <div class="t">${i+1}. ${esc(d.t)}</div></div>`).join('');
+  w.querySelectorAll('.dl').forEach(el=>{
+    el.addEventListener('click',e=>{
+      const id=el.dataset.id;
+      if(e.target.matches('input[type=checkbox]')){ S.cetak.sel[id]=e.target.checked; saveSoon(); updateCount(); return; }
+      ACTIVE=id; buildList(); renderDoc();
+    });
+  });
+  updateCount();
+}
+function updateCount(){ $('#cntSel').textContent=DOCS.filter(d=>S.cetak.sel[d.id]).length; }
+function renderDoc(){
+  const idx=DOCS.findIndex(d=>d.id===ACTIVE);
+  const def=DOCS[idx]||DOCS[0];
+  $('#pvTitle').textContent=(idx+1)+'. '+def.t;
+  $('#docpage').innerHTML=def.f(C());
+  $('#preview').scrollTop=0;
+}
+function refresh(rebuildLists=true){
+  updateInfo();
+  renderDoc();
+  if(rebuildLists) buildList();
+  JADWAL_ROWS.forEach(([k])=>{ const h=$('#hari_'+k); if(h) h.textContent=hariOf(S.jadwal[k]&&S.jadwal[k].tgl); });
+}
+function printDocs(ids){
+  const defs=DOCS.filter(d=>ids.includes(d.id));
+  if(!defs.length){ toast('Belum ada dokumen yang dicentang'); return; }
+  $('#print-root').innerHTML=defs.map(d=>d.f(C())).join('');
+  try{ window.print(); }
+  catch(e){ toast('Cetak diblokir pada pratinjau — unduh file lalu buka di browser'); }
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=(S.proyek.nama||'proyek').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40)+'.json';
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function importJSON(file){
+  const rd=new FileReader();
+  rd.onload=()=>{ try{ S=normalize(JSON.parse(rd.result)); rebuildAll(); saveNow(); toast('JSON diimpor ✔'); }
+    catch(e){ toast('File JSON tidak valid'); } };
+  rd.readAsText(file);
+}
+function rebuildAll(){ buildForm(); renderItems(); renderJadwal(); buildList(); refresh(false); }
+
+/* wiring tombol header */
+$('#btnExport').onclick=exportJSON;
+$('#btnImport').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=e=>{ if(e.target.files[0]) importJSON(e.target.files[0]); e.target.value=''; };
+$('#btnReset').onclick=()=>{ confirmAsk('Kosongkan semua data proyek kembali ke contoh awal? (Referensi & snapshot TIDAK terhapus)', ()=>{ const ref=S.ref, saved=S.saved; S=DEFAULTS(); S.ref=ref; S.saved=saved; rebuildAll(); saveNow(); }); };
+$('#btnPrintSel').onclick=()=>printDocs(DOCS.filter(d=>S.cetak.sel[d.id]).map(d=>d.id));
+$('#btnPrintOne').onclick=()=>printDocs([ACTIVE]);
+$('#btnCloudSave').onclick=apiSave;
+$('#btnCloudLoad').onclick=()=>{ const id=$('#cloudSel').value; if(!id){ toast('Pilih proyek di daftar server dulu'); return; } apiLoad(id); };
+
+/* ===== Modal (pengganti prompt/confirm agar aman di semua konteks) ===== */
+let MCB=null;
+function askName(title,val,cb){ $('#mTitle').textContent=title; const i=$('#mInput'); i.style.display=''; i.value=val||''; MCB=cb; $('#modal').classList.add('on'); setTimeout(()=>{ try{i.focus();i.select();}catch(e){} },60); }
+function confirmAsk(title,cb){ $('#mTitle').textContent=title; $('#mInput').style.display='none'; MCB=()=>cb(''); $('#modal').classList.add('on'); }
+$('#mOk').onclick=()=>{ const v=$('#mInput').value; $('#modal').classList.remove('on'); const cb=MCB; MCB=null; if(cb) cb(v); };
+$('#mCancel').onclick=()=>{ $('#modal').classList.remove('on'); MCB=null; };
+$('#mInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#mOk').click(); } });
+
+/* ============================================================
+   HELPER DOKUMEN
+============================================================ */
+function kopScale(){ let s=parseFloat(S.kop.scale); if(isNaN(s)) s=1; return Math.min(1.4,Math.max(0.6,s)); }
+function kopFs(size,txt,brk){ const len=String(txt||'').length; let f=size;
+  if(brk&&len>brk[0]) f=brk[1]; if(brk&&len>brk[2]) f=brk[3];
+  return (f*kopScale()).toFixed(2)+'pt'; }
+function kopHtml(){
+  const k=S.kop;
+  let inner='';
+  if(k.mode==='gambar'&&k.img) inner=`<img class="kopimg" src="${k.img}">`;
+  else{
+    const l1=k.baris1?`<div class="k1" style="font-size:${kopFs(11.5,k.baris1,[44,10.5,62,9.5])}">${esc(k.baris1)}</div>`:'';
+    const l2=k.baris2?`<div class="k2" style="font-size:${kopFs(10,k.baris2,[58,9,80,8])}">${esc(k.baris2)}</div>`:'';
+    const l3=k.baris3?`<div class="k2" style="font-size:${kopFs(10,k.baris3,[58,9,80,8])}">${esc(k.baris3)}</div>`:'';
+    const l4=k.baris4?`<div class="k3" style="font-size:${kopFs(10.5,k.baris4,[55,9.5,78,8.5])}">${esc(k.baris4)}</div>`:'';
+    const l5=k.alamat?`<div class="k4" style="font-size:${kopFs(7.6,k.alamat,[95,6.9,130,6.3])}">${esc(k.alamat)}</div>`:'';
+    const l6=k.laman?`<div class="k4" style="font-size:${kopFs(7.6,k.laman,[95,6.9,130,6.3])}">${esc(k.laman)}</div>`:'';
+    const txt=`<div class="kt">${l1}${l2}${l3}${l4}${l5}${l6}</div>`;
+    inner=k.logo?`<div class="kopt"><div class="klogo"><img src="${k.logo}"></div>${txt}</div>`:`<div class="kopt">${txt}</div>`;
+  }
+  return inner+`<hr class="kop"><hr class="kop2">`;
+}
+function kv(l,v){ return `<div class="kv"><div class="l">${esc(l)}</div><div class="c">:</div><div class="v">${v??''}</div></div>`; }
+function dateRight(key){ const j=S.jadwal[key]||{}; return `<div class="noline"><div style="min-width:40%"></div><div style="min-width:40%;text-align:right">${esc(S.proyek.kota||'')}, ${fmtTgl(j.tgl)}</div></div>`; }
+function sigRow(cells){
+  return `<table class="sig"><tr>${cells.map(c=>`<td>${c.top?`<div>${c.top}</div>`:''}
+  <div class="sj">${esc(c.j||'')}</div>
+  ${c.materai?'<div class="materai">Materai<br>Rp 6.000,-</div>':''}
+  ${c.n?`<div class="sname">${esc(c.n)}</div>`:''}
+  ${c.nip?`<div class="snip">NIP. ${esc(c.nip)}</div>`:''}
+  ${c.sub?`<div class="snip">${esc(c.sub)}</div>`:''}</td>`).join('')}</tr></table>`;
+}
+function companyHeader(){
+  const p=S.pihak;
+  return `<div class="company-hd">${S.logoPenyedia?`<img src="${S.logoPenyedia}">`:''}
+  <div><div class="cn">${esc(p.penNama)}</div><div class="small">${esc(p.penAlamat)}${p.penTelp?' · Telp. '+esc(p.penTelp):''}</div></div></div><hr style="border:0;border-top:2px solid #000;margin:4px 0 14px">`;
+}
+function hpsCalc(){
+  const ppn=num(S.nilai.ppnPct)/100; let dpp=0;
+  for(const it of S.items){ if(it.s||it.h||it.v) dpp+=num(it.v)*num(it.h); }
+  const pp=dpp*ppn, tot=dpp+pp, bul=Math.round(tot);
+  return {dpp,pp,tot,bul,terb:terbilangRp(bul)};
+}
+function itemsTable(rows,hpCol=true){
+  const c=rows; // c.rows dari C()
+  return c.map((r,i)=>{
+    const it=r.it; const isItem=!!(it.s||it.h||it.hp);
+    if(!isItem) return `<tr><td class="c">${esc(it.u||'')}</td><td colspan="${hpCol?5:5}" style="border-left:none;border-right:none"></td></tr>`;
+    const harga=hpCol?r.hp:num(it.h);
+    return `<tr><td class="c">${i+1}</td><td>${esc(it.u)}</td><td class="c">${esc(it.v)}</td><td class="c">${esc(it.s)}</td><td class="r">${fmtRp(harga)}</td><td class="r">${fmtRp(r.val)}</td></tr>`;
+  }).join('');
+}
+
+/* ============================================================
+   DOKUMEN 1–11
+============================================================ */
+function docSprint(c){
+  const j=S.jadwal.sprint||{};
+  return `<div class="page">${kopHtml()}
+  <div class="noline"><div style="min-width:44%">
+    ${kv('Nomor',esc(j.no||''))}
+    ${kv('Lampiran','-')}
+    ${kv('Hal','Permintaan Penawaran kepada Penyedia<br>Barang/Jasa')}
+  </div><div style="min-width:40%;text-align:right">${esc(S.proyek.kota||'')}, ${fmtTgl(j.tgl)}</div></div>
+  <div style="margin-top:14px">${kv('Yth.','Pejabat Pengadaan Barang dan Jasa')}</div>
+  ${kv('','<b>'+esc(S.proyek.satker)+'</b>')}
+  ${kv('','di -')}
+  <p class="para">Sehubungan dengan akan diadakannya kegiatan <b>${esc(S.proyek.nama)}</b> pada ${esc(S.proyek.satker)}, diminta kepada Pejabat Pengadaan untuk segera melakukan permintaan penawaran kepada Penyedia Barang/Jasa dalam rangka melaksanakan kegiatan tersebut di atas, sesuai dengan ketentuan-ketentuan yang berlaku.</p>
+  <p class="para">Demikian agar menjadi maklum dan atas perhatiannya diucapkan terima kasih.</p>
+  ${sigRow([{top:'&nbsp;'},{j:'Pejabat Pembuat Komitmen',n:S.pihak.ppkNama,nip:S.pihak.ppkNip}])}
+  <div style="margin-top:26px;font-size:10.5pt">Tembusan:<br>Kuasa Pengguna Anggaran ${esc(S.proyek.satker)}</div>
+  </div>`;
+}
+
+function docHps1(c){
+  const j=S.jadwal.hps||{}; const p=S.pihak;
+  const rev=(n,d,a,i)=>`<li><b>Nama Rekanan</b> : ${esc(n||'')}<br>&nbsp;&nbsp;&nbsp;Direktur : ${esc(d||'')}<br>&nbsp;&nbsp;&nbsp;Alamat : ${esc(a||'')}</li>`;
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">KERTAS KERJA PENYUSUNAN HARGA PERKIRAAN SENDIRI (HPS)</div>
+  <div class="center" style="font-weight:bold">${esc(S.proyek.nama)}</div>
+  <div class="center" style="margin-bottom:8px">Tahun Anggaran ${esc(S.proyek.ta)}</div>
+  <p class="para">Pada hari ini ${terbilangTgl(j.tgl)}, kami yang bertandatangan di bawah ini Pejabat Pembuat Komitmen dan Pejabat Pengadaan Barang/Jasa pada ${esc(S.proyek.satker)} melaksanakan survey harga satuan pekerjaan ${esc(S.proyek.nama)} pada ${esc(S.proyek.lokasi)} kepada 2 (dua) penyedia Barang/Jasa dengan hasil sebagai berikut terlampir:</p>
+  <ol class="num">${rev(p.rev1Nama,p.rev1Dir,p.rev1Almt,1)}${rev(p.rev2Nama,p.rev2Dir,p.rev2Almt,2)}</ol>
+  <p class="para">Pada kertas kerja ini Pejabat Pembuat Komitmen bersama Pejabat Pengadaan Barang/Jasa melaksanakan wawancara terkait harga satuan pekerjaan yang akan dilaksanakan pada ${esc(S.proyek.lokasi)}.</p>
+  <p class="para">Demikian kertas kerja ini dibuat sebagai dasar menyusun Harga Perkiraan Sendiri.</p>
+  ${dateRight('hps')}
+  ${sigRow([{j:'Pejabat Pembuat Komitmen',n:p.ppkNama,nip:p.ppkNip},{j:'Pejabat Pengadaan Barang/Jasa',n:p.pbjNama,nip:p.pbjNip}])}
+  </div>`;
+}
+
+function docHps(c){
+  const h=hpsCalc(); const j=S.jadwal.hps||{};
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">HARGA PERKIRAAN SENDIRI</div>
+  <div class="doc-sub">( H P S )</div>
+  ${kv('Nama Pekerjaan','<b>'+esc(S.proyek.nama)+'</b>')}
+  ${kv('Instansi',esc(S.proyek.satker))}
+  ${kv('Sumber Dana',esc(S.proyek.sumberDana))}
+  ${kv('Tahun Anggaran',esc(S.proyek.ta))}
+  ${kv('Lokasi',esc(S.proyek.lokasi))}
+  <table class="tb"><thead><tr><th style="width:26px">NO</th><th>URAIAN PEKERJAAN</th><th style="width:60px">VOL</th><th style="width:60px">SAT</th><th style="width:110px">HARGA SATUAN (Rp)</th><th style="width:120px">JUMLAH HARGA (Rp)</th></tr></thead><tbody>
+  ${c.rows.map((r,i)=>{const it=r.it; if(!(it.s||it.h||it.hp)) return `<tr><td class="c">&nbsp;</td><td><b>${esc(it.u)}</b></td><td></td><td></td><td></td><td></td></tr>`;
+    return `<tr><td class="c">${i+1}</td><td>${esc(it.u)}</td><td class="c">${esc(it.v)}</td><td class="c">${esc(it.s)}</td><td class="r">${fmtRp(num(it.h))}</td><td class="r">${fmtRp(num(it.v)*num(it.h))}</td></tr>`;}).join('')}
+  <tr class="tot"><td colspan="5" class="r">Harga</td><td class="r">${fmtRp(h.dpp)}</td></tr>
+  <tr class="tot"><td colspan="5" class="r">PPN ${esc(num(S.nilai.ppnPct))}%</td><td class="r">${fmtRp(h.pp)}</td></tr>
+  <tr class="tot"><td colspan="5" class="r">TOTAL</td><td class="r">${fmtRp(h.tot)}</td></tr>
+  <tr class="tot"><td colspan="5" class="r">DI BULATKAN</td><td class="r">${fmtRp(h.bul)}</td></tr>
+  <tr><td colspan="6"><b>TERBILANG&nbsp;:</b> ${esc(h.terb)}</td></tr>
+  </tbody></table>
+  ${dateRight('hps')}
+  ${sigRow([{j:'Pejabat Pembuat Komitmen',n:S.pihak.ppkNama,nip:S.pihak.ppkNip},{j:'Pejabat Pengadaan Barang/Jasa',n:S.pihak.pbjNama,nip:S.pihak.pbjNip}])}
+  </div>`;
+}
+
+function docUnd(c){
+  const j=S.jadwal.undangan||{}, kl=S.jadwal.klar||{}; const h=hpsCalc();
+  return `<div class="page">${kopHtml()}
+  <div class="noline"><div style="min-width:44%">
+    ${kv('Nomor',esc(j.no||''))}
+    ${kv('Lampiran','Satu berkas')}
+    ${kv('Hal','Pengadaan Langsung Penyedia Jasa')}
+  </div><div style="min-width:40%;text-align:right">${esc(S.proyek.kota||'')}, ${fmtTgl(j.tgl)}</div></div>
+  <div style="margin-top:12px">${kv('Yth.','Direktur')}</div>
+  ${kv('','<b>'+esc(S.pihak.penNama)+'</b>')}
+  ${kv('di',esc(S.pihak.penAlamat))}
+  <p class="para">Sehubungan dengan pelaksanaan pekerjaan <b>${esc(S.proyek.nama)}</b> pada ${esc(S.proyek.satker)}, dengan ini diminta kepada Saudara untuk dapat berpartisipasi dalam proses pengadaan barang dimaksud dengan sistem pengadaan langsung dengan bersedia mengajukan penawaran dengan ketentuan sebagai berikut:</p>
+  <ol class="num">
+    <li><b>Paket Pekerjaan</b>
+      <ul class="sub">
+        <li>Nama paket pekerjaan : ${esc(S.proyek.nama)}</li>
+        <li>Nilai HPS : Rp ${fmtRp(h.bul)},-</li>
+        <li>Terbilang : ${esc(h.terb)}</li>
+        <li>Lingkup pekerjaan : ${esc(S.nilai.lingkup)}</li>
+        <li>Jangka waktu pekerjaan : ${esc(num(S.nilai.jangkaWaktu))} (Terbilang: ${esc(capWords(terbilangNum(S.nilai.jangkaWaktu)))}) Hari Kalender</li>
+      </ul>
+    </li>
+    <li><b>Dokumen yang dibawa saat klarifikasi &amp; negosiasi</b>
+      <ul class="sub">
+        <li>RAB dan perhitungan volume/uraian pekerjaan;</li>
+        <li>Izin usaha (SIUP/SBU) dan NIB;</li>
+        <li>NPWP;</li>
+        <li>Akta pendirian/perubahannya;</li>
+        <li>Surat Pernyataan / Pakta Integritas.</li>
+      </ul>
+    </li>
+    <li>Klarifikasi dan negosiasi harga penawaran dilaksanakan pada tanggal <b>${fmtTgl(kl.tgl)}</b> di ${esc(S.proyek.lokasi)}.</li>
+  </ol>
+  <p class="para">Demikian undangan ini kami sampaikan, atas perhatian dan partisipasi Saudara kami ucapkan terima kasih.</p>
+  ${sigRow([{top:'&nbsp;'},{j:'Pejabat Pengadaan Barang/Jasa',n:S.pihak.pbjNama,nip:S.pihak.pbjNip}])}
+  </div>`;
+}
+
+function docPenawaran(c){
+  const pn=S.jadwal.penetapan||{}, un=S.jadwal.undangan||{};
+  return `<div class="page">${companyHeader()}
+  <div class="noline"><div style="min-width:44%">
+    ${kv('Nomor',esc(S.misc.penawaranNo||'-'))}
+    ${kv('Lampiran','-')}
+    ${kv('Perihal','Penawaran pekerjaan<br><b>'+esc(S.proyek.nama)+'</b>')}
+  </div><div style="min-width:40%;text-align:right">${esc(S.proyek.kota||'')}, ${fmtTgl(pn.tgl)}</div></div>
+  <div style="margin-top:12px">${kv('Yth.','Pejabat Pengadaan Barang/Jasa')}</div>
+  ${kv('','<b>'+esc(S.proyek.satker)+'</b>')}
+  ${kv('di',esc(S.proyek.alamat))}
+  <p class="para">Sehubungan dengan surat undangan ${esc(S.proyek.satker)} Nomor ${esc(un.no||'-')} tanggal ${fmtTgl(un.tgl)}, maka dengan ini kami sampaikan penawaran untuk pekerjaan dimaksud dengan harga Rp ${fmtRp(c.rabBulat)},- (${esc(c.terb.rab)}) dan akan kami laksanakan sampai dalam ${esc(num(S.nilai.jangkaWaktu))} hari kalender dengan rincian anggaran biaya (RAB) terlampir.</p>
+  <p class="para">Demikian surat penawaran ini kami sampaikan, atas perhatian kami ucapkan terima kasih.</p>
+  ${sigRow([{top:'&nbsp;'},{top:'Hormat Kami,',j:'<b>'+esc(S.pihak.penNama)+'</b>',n:S.pihak.penDirektur,sub:'Direktur'}])}
+  </div>`;
+}
+
+function docRab(c){
+  return `<div class="page">${companyHeader()}
+  <div class="doc-title">RENCANA ANGGARAN BIAYA</div>
+  <div class="doc-sub">( R A B )</div>
+  ${kv('Nama Pekerjaan','<b>'+esc(S.proyek.nama)+'</b>')}
+  ${kv('Instansi',esc(S.proyek.satker))}
+  ${kv('Sumber Dana',esc(S.proyek.sumberDana))}
+  ${kv('Lokasi',esc(S.proyek.lokasi))}
+  <table class="tb"><thead><tr><th style="width:26px">NO</th><th>URAIAN PEKERJAAN</th><th style="width:60px">VOL</th><th style="width:60px">SAT</th><th style="width:110px">HARGA SATUAN (Rp)</th><th style="width:120px">JUMLAH (Rp)</th></tr></thead><tbody>
+  ${c.rows.map((r,i)=>{const it=r.it; if(!(it.s||it.h||it.hp)) return `<tr><td class="c">&nbsp;</td><td><b>${esc(it.u)}</b></td><td></td><td></td><td></td><td></td></tr>`;
+    return `<tr><td class="c">${i+1}</td><td>${esc(it.u)}</td><td class="c">${esc(it.v)}</td><td class="c">${esc(it.s)}</td><td class="r">${fmtRp(r.hp)}</td><td class="r">${fmtRp(r.val)}</td></tr>`;}).join('')}
+  <tr class="tot"><td colspan="5" class="r">Harga</td><td class="r">${fmtRp(c.rabDpp)}</td></tr>
+  <tr class="tot"><td colspan="5" class="r">PPN ${esc(num(S.nilai.ppnPct))}%</td><td class="r">${fmtRp(c.rabPpn)}</td></tr>
+  <tr class="tot"><td colspan="5" class="r">TOTAL</td><td class="r">${fmtRp(c.rabTotal)}</td></tr>
+  <tr class="tot"><td colspan="5" class="r">DI BULATKAN</td><td class="r">${fmtRp(c.rabBulat)}</td></tr>
+  <tr><td colspan="6"><b>TERBILANG&nbsp;:</b> ${esc(c.terb.rab)}</td></tr>
+  </tbody></table>
+  ${sigRow([{top:'&nbsp;'},{top:'Hormat Kami,',j:'<b>'+esc(S.pihak.penNama)+'</b>',n:S.pihak.penDirektur,sub:'Direktur'}])}
+  </div>`;
+}
+
+function docEva(c){
+  const j=S.jadwal.eva||{};
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">BERITA ACARA EVALUASI DOKUMEN KUALIFIKASI</div>
+  <div class="center">Nomor : <b>${esc(j.no||'')}</b></div>
+  <div style="margin-top:12px">
+  ${kv('Nama Pekerjaan','<b>'+esc(S.proyek.nama)+'</b>')}
+  ${kv('Instansi',esc(S.proyek.satker))}
+  ${kv('Sumber Dana',esc(S.proyek.sumberDana))}
+  ${kv('Tahun Anggaran',esc(S.proyek.ta))}
+  ${kv('Lokasi',esc(S.proyek.lokasi))}</div>
+  <p class="para">Pada hari ini ${terbilangTgl(j.tgl)}, yang bertanda tangan di bawah ini Pejabat Pengadaan Barang/Jasa ${esc(S.proyek.satker)}, telah mengadakan evaluasi terhadap Dokumen Daftar Isian Penilaian Kualifikasi untuk pekerjaan ${esc(S.proyek.nama)} sebagai berikut:</p>
+  <p class="para ni"><b>I. &nbsp;Evaluasi mengenai :</b></p>
+  <ol class="num">
+    <li>Surat Pernyataan / Pakta Integritas;</li>
+    <li>Data Administrasi yang terdiri dari:
+      <ul class="sub"><li>Umum;</li><li>Izin Usaha Perdagangan (SIUP)/SBU;</li><li>Akte Perusahaan &amp; Perubahannya;</li><li>Data Pengurus Perusahaan;</li><li>Data Keuangan / Pajak;</li><li>Daftar Personalia Perusahaan;</li><li>Daftar Pengalaman Perusahaan.</li></ul>
+    </li>
+  </ol>
+  <p class="para ni"><b>II. &nbsp;</b>Berdasarkan hasil evaluasi tersebut di atas disimpulkan bahwa perusahaan tersebut di bawah ini dinyatakan <b>LULUS KUALIFIKASI</b> pekerjaan Pengadaan Barang/Jasa, yakni :</p>
+  <ol class="num"><li>${esc(S.pihak.penNama)} — ${esc(S.pihak.penAlamat)}</li></ol>
+  <p class="para">Demikian Berita Acara ini dibuat dengan sebenarnya, untuk dipergunakan sebagaimana mestinya.</p>
+  ${dateRight('eva')}
+  ${sigRow([{top:'&nbsp;'},{j:'Pejabat Pengadaan Barang/Jasa',n:S.pihak.pbjNama,nip:S.pihak.pbjNip}])}
+  </div>`;
+}
+
+function docKlar(c){
+  const j=S.jadwal.klar||{}; const p=S.pihak;
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">BERITA ACARA KLARIFIKASI DAN NEGOSIASI HARGA PENAWARAN</div>
+  <div class="center" style="margin-bottom:10px">NOMOR : <b>${esc(j.no||'')}</b></div>
+  <p class="para">Pada hari ini ${terbilangTgl(j.tgl)}, Kami yang bertanda tangan di bawah ini :</p>
+  <div>1. ${kv('Nama','<b>'+esc(p.pbjNama)+'</b>' + (p.pbjNip?' &nbsp;NIP. '+esc(p.pbjNip):''))}
+  ${kv('&nbsp;&nbsp;&nbsp;Jabatan','Pejabat Pengadaan Barang/Jasa')}
+  ${kv('&nbsp;&nbsp;&nbsp;Alamat',esc(S.proyek.satker))}</div>
+  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut <b>PIHAK PERTAMA</b></div>
+  <div style="margin-top:10px">2. ${kv('Nama','<b>'+esc(p.penDirektur)+'</b>')}
+  ${kv('&nbsp;&nbsp;&nbsp;Jabatan','Direktur '+esc(p.penNama))}
+  ${kv('&nbsp;&nbsp;&nbsp;Alamat',esc(p.penAlamat))}</div>
+  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut <b>PIHAK KEDUA</b></div>
+  <p class="para">Dengan ini menyatakan bahwa kedua belah pihak sepakat untuk melakukan Klarifikasi dan Negosiasi Pekerjaan <b>${esc(S.proyek.nama)}</b> ${esc(S.proyek.satker)} ${esc(S.proyek.ta)} dengan hasil sebagai berikut (terlampir) :</p>
+  <p class="para">Demikian Berita Acara ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana perlunya.</p>
+  ${sigRow([{j:'PIHAK PERTAMA',n:p.pbjNama,sub:p.pbjNip?'NIP. '+p.pbjNip:''},{j:'PIHAK KEDUA',n:p.penDirektur,sub:'Direktur '+p.penNama}])}
+  </div>`;
+}
+
+function docLamp(c){
+  const kl=S.jadwal.klar||{}; const p=S.pihak;
+  return `<div class="page">
+  <div class="doc-title">LAMPIRAN BERITA ACARA KLARIFIKASI DAN NEGOSIASI</div>
+  ${kv('NOMOR','<b>'+esc(kl.no||'')+'</b>')}
+  ${kv('TANGGAL',esc(fmtTgl(kl.tgl)))}
+  <table class="tb tight"><thead><tr>
+    <th rowspan="2" style="width:4%">NO</th><th rowspan="2">URAIAN PEKERJAAN</th><th rowspan="2" style="width:6%">VOL</th><th rowspan="2" style="width:7%">SAT</th>
+    <th colspan="2" style="width:24%">HARGA PENAWARAN</th><th colspan="2" style="width:24%">HARGA NEGOSIASI</th>
+    <th rowspan="2" style="width:11%">PPN</th><th rowspan="2" style="width:14%">NILAI PENAMBAHAN ASET</th>
+  </tr><tr><th>H. Satuan</th><th>Jumlah</th><th>H. Satuan</th><th>Jumlah</th></tr></thead><tbody>
+  <tr><td class="c">1</td><td>${esc(S.proyek.nama)}</td><td class="c">1</td><td class="c">Paket</td>
+    <td class="r">${fmtRp(c.rabDpp)}</td><td class="r">${fmtRp(c.rabDpp)}</td>
+    <td class="r">${fmtRp(c.negoDpp)}</td><td class="r">${fmtRp(c.negoDpp)}</td>
+    <td class="r">${fmtRp(c.klarPpn)}</td><td class="r">${fmtRp(c.klarTotal)}</td></tr>
+  <tr class="tot"><td colspan="5" class="r">Harga</td><td class="r">${fmtRp(c.rabDpp)}</td><td class="r"></td><td class="r">${fmtRp(c.negoDpp)}</td><td></td><td></td></tr>
+  <tr class="tot"><td colspan="5" class="r">PPN ${esc(num(S.nilai.ppnPct))}%</td><td class="r">${fmtRp(c.rabPpn)}</td><td class="r"></td><td class="r">${fmtRp(c.klarPpn)}</td><td></td><td></td></tr>
+  <tr class="tot"><td colspan="5" class="r">TOTAL</td><td class="r">${fmtRp(c.rabTotal)}</td><td class="r"></td><td class="r">${fmtRp(c.klarTotal)}</td><td></td><td></td></tr>
+  <tr class="tot"><td colspan="5" class="r">DI BULATKAN</td><td class="r">${fmtRp(c.rabBulat)}</td><td class="r"></td><td class="r">${fmtRp(c.kontrak)}</td><td></td><td></td></tr>
+  <tr><td colspan="10"><b>TERBILANG&nbsp;:</b> ${esc(c.terb.kontrak)}</td></tr>
+  </tbody></table>
+  ${sigRow([{j:'PIHAK PERTAMA',n:p.pbjNama,sub:p.pbjNip?'NIP. '+p.pbjNip:''},{j:'PIHAK KEDUA',n:p.penDirektur,sub:'Direktur '+p.penNama}])}
+  </div>`;
+}
+
+function docTetap(c){
+  const tn=S.jadwal.penetapan||{}, kl=S.jadwal.klar||{}, mu=S.jadwal.mulai||{}, se=S.jadwal.selesai||{};
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">PENETAPAN PENYEDIA PENGADAAN BARANG/JASA</div>
+  ${kv('Nomor','<b>'+esc(tn.no||'')+'</b>')}
+  ${kv('Tanggal',esc(fmtTgl(tn.tgl)))}
+  <div style="margin-top:10px">
+  ${kv('Nama Pekerjaan','<b>'+esc(S.proyek.nama)+'</b>')}
+  ${kv('Instansi',esc(S.proyek.satker))}
+  ${kv('Sumber Dana',esc(S.proyek.sumberDana))}
+  ${kv('Tahun Anggaran',esc(S.proyek.ta))}
+  ${kv('Lokasi',esc(S.proyek.lokasi))}</div>
+  <p class="para">Berdasarkan ketentuan yang diatur dalam Peraturan Presiden Nomor 46 Tahun 2025 tentang Perubahan Kedua atas Peraturan Presiden Nomor 16 Tahun 2018 tentang Pengadaan Barang/Jasa Pemerintah dan berdasar Berita Acara Klarifikasi dan Negosiasi yang telah dilaksanakan :</p>
+  ${kv('Nomor',esc(kl.no||''))}
+  ${kv('Tanggal',esc(fmtTgl(kl.tgl)))}
+  <p class="para">Pejabat Pengadaan ${esc(S.proyek.satker)} menetapkan penyedia jasa untuk ${esc(S.proyek.nama)} adalah sebagai berikut :</p>
+  ${kv('Nama Penyedia','<b>'+esc(S.pihak.penNama)+'</b>')}
+  ${kv('Nama Direktur',esc(S.pihak.penDirektur))}
+  ${kv('Alamat',esc(S.pihak.penAlamat))}
+  ${kv('NPWP',esc(S.pihak.penNpwp))}
+  ${kv('Harga Kesepakatan','Rp <b>'+fmtRp(c.kontrak)+',-</b>')}
+  ${kv('Terbilang','<i>'+esc(c.terb.kontrak)+'</i>')}
+  ${kv('Pekerjaan dilaksanakan dalam',esc(num(S.nilai.jangkaWaktu))+' hari kalender')}
+  ${kv('Dimulai pada',esc(fmtTgl(mu.tgl)))}
+  ${kv('Harus selesai pada',esc(fmtTgl(se.tgl)))}
+  ${dateRight('penetapan')}
+  ${sigRow([{top:'&nbsp;'},{j:'Pejabat Pengadaan Barang/Jasa',n:S.pihak.pbjNama,nip:S.pihak.pbjNip}])}
+  </div>`;
+}
+
+function docPeng(c){
+  const j=S.jadwal.pengumuman||{};
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">PENGUMUMAN PENUNJUKAN PENYEDIA JASA</div>
+  <div class="center" style="margin-bottom:8px">NOMOR : <b>${esc(j.no||'')}</b></div>
+  <p class="para">Sehubungan dengan Kegiatan <b>${esc(S.proyek.nama)}</b> pada ${esc(S.proyek.satker)} Tahun Anggaran ${esc(S.proyek.ta)}, Pejabat Pengadaan telah melaksanakan proses pengadaan tersebut sesuai dengan ketentuan yang tercantum dalam Peraturan Presiden Nomor 16 Tahun 2018 tentang Pengadaan Barang/Jasa Pemerintah dengan ini mengumumkan sebagai berikut :</p>
+  <p class="para ni"><b>A. &nbsp;Paket Pekerjaan</b></p>
+  ${kv('Nama Pekerjaan','<b>'+esc(S.proyek.nama)+'</b>')}
+  ${kv('Instansi',esc(S.proyek.satker))}
+  ${kv('Sumber Dana',esc(S.proyek.sumberDana))}
+  ${kv('Tahun Anggaran',esc(S.proyek.ta))}
+  ${kv('Lokasi',esc(S.proyek.lokasi))}
+  <p class="para ni"><b>B. &nbsp;Penyedia</b></p>
+  ${kv('Nama Penyedia','<b>'+esc(S.pihak.penNama)+'</b>')}
+  ${kv('Nama Direktur',esc(S.pihak.penDirektur))}
+  ${kv('Alamat',esc(S.pihak.penAlamat))}
+  ${kv('NPWP',esc(S.pihak.penNpwp))}
+  ${kv('Harga Penawaran','Rp '+fmtRp(c.rabBulat)+',-')}
+  ${kv('Harga Hasil Koreksi Aritmatik','Rp '+fmtRp(c.rabBulat)+',-')}
+  ${kv('Harga Hasil Negosiasi','Rp <b>'+fmtRp(c.kontrak)+',-</b>')}
+  ${kv('Terbilang','<i>'+esc(c.terb.kontrak)+'</i>')}
+  ${kv('Pekerjaan dilaksanakan dalam',esc(num(S.nilai.jangkaWaktu))+' hari kalender')}
+  ${kv('Dimulai pada',esc(fmtTgl(S.jadwal.mulai&&S.jadwal.mulai.tgl)))}
+  ${kv('Harus selesai pada',esc(fmtTgl(S.jadwal.selesai&&S.jadwal.selesai.tgl)))}
+  <p class="para">Demikian pengumuman ini dibuat sebagai pemenuhan prinsip transparansi dalam pengadaan barang/jasa sebagaimana diatur pada Peraturan Presiden Nomor 16 Tahun 2018.</p>
+  ${kv('Di umumkan di',esc(S.proyek.lokasi))}
+  ${kv('Tanggal',esc(fmtTgl(j.tgl)))}
+  ${sigRow([{top:'&nbsp;'},{j:'Pejabat Pengadaan Barang/Jasa',n:S.pihak.pbjNama,nip:S.pihak.pbjNip}])}
+  </div>`;
+}
+
+/* ============================================================
+   DOKUMEN 12: SPK (+ SYARAT UMUM 26 PASAL)
+============================================================ */
+const SPK_PASAL=[
+ ['LINGKUP PEKERJAAN',['Penyedia yang ditunjuk berkewajiban untuk menyelesaikan pekerjaan dalam jangka waktu yang ditentukan, sesuai dengan volume, spesifikasi teknis dan harga yang tercantum dalam SPK.']],
+ ['HUKUM YANG BERLAKU',['Keabsahan, interpretasi, dan pelaksanaan SPK ini didasarkan kepada hukum Republik Indonesia.']],
+ ['PENYEDIA JASA MANDIRI',['Penyedia berdasarkan SPK ini bertanggung jawab penuh terhadap personel serta pekerjaan yang dilakukan.']],
+ ['HARGA SPK',['a. PPK membayar kepada penyedia atas pelaksanaan pekerjaan dalam SPK sebesar harga SPK.','b. Harga SPK telah memperhitungkan keuntungan, beban pajak dan biaya overhead serta biaya asuransi (apabila dipersyaratkan).','c. Rincian biaya SPK sesuai dengan rincian yang tercantum dalam rekapitulasi penawaran biaya.']],
+ ['HAK KEPEMILIKAN',['a. PPK berhak atas kepemilikan semua barang/bahan yang terkait langsung atau disediakan sehubungan dengan jasa yang diberikan oleh penyedia kepada PPK. Jika diminta oleh PPK maka penyedia berkewajiban untuk membantu secara optimal pengalihan hak kepemilikan tersebut kepada PPK sesuai dengan hukum yang berlaku.','b. Hak kepemilikan atas peralatan dan barang/bahan yang disediakan oleh PPK tetap pada PPK, dan semua peralatan tersebut harus dikembalikan kepada PPK pada saat SPK berakhir atau jika tidak diperlukan lagi oleh penyedia. Semua peralatan tersebut harus dikembalikan dalam kondisi yang sama pada saat diberikan kepada penyedia dengan pengecualian keausan akibat pemakaian yang wajar.']],
+ ['CACAT MUTU',['PPK akan memeriksa setiap hasil pekerjaan penyedia dan memberitahukan secara tertulis penyedia atas setiap cacat mutu yang ditemukan. PPK dapat memerintahkan penyedia untuk menemukan dan mengungkapkan cacat mutu, serta menguji pekerjaan yang dianggap oleh PPK mengandung cacat mutu. Penyedia bertanggung jawab atas cacat mutu selama 6 (enam) bulan setelah serah terima hasil pekerjaan.']],
+ ['PERPAJAKAN',['Penyedia berkewajiban untuk membayar semua pajak, bea, retribusi, dan pungutan lain yang sah yang dibebankan oleh hukum yang berlaku atas pelaksanaan SPK. Semua pengeluaran perpajakan ini dianggap telah termasuk dalam harga SPK.']],
+ ['PENGALIHAN DAN/ATAU SUBKONTRAK',['Penyedia dilarang untuk mengalihkan dan/atau mensubkontrakkan sebagian atau seluruh pekerjaan, kecuali kepada penyedia spesialis untuk bagian pekerjaan tertentu. Pengalihan seluruh pekerjaan hanya diperbolehkan dalam hal pergantian nama penyedia, baik sebagai akibat peleburan (merger) atau akibat lainnya.']],
+ ['JADWAL',['a. SPK ini berlaku efektif pada tanggal penandatanganan oleh para pihak atau pada tanggal yang ditetapkan dalam SPK.','b. Waktu pelaksanaan SPK adalah sejak tanggal mulai kerja yang tercantum dalam SPK.','c. Penyedia harus menyelesaikan pekerjaan sesuai jadwal yang ditentukan.','d. Apabila penyedia berpendapat tidak dapat menyelesaikan pekerjaan sesuai jadwal karena keadaan di luar pengendaliannya dan penyedia telah melaporkan kejadian tersebut kepada PPK, maka PPK dapat melakukan penjadwalan kembali pelaksanaan tugas penyedia dengan adendum SPK.']],
+ ['PEMBERIAN KESEMPATAN',['Dalam hal Penyedia gagal menyelesaikan pekerjaan sampai masa pelaksanaan kontrak berakhir, Pejabat Penandatangan Kontrak melakukan penilaian atas kemajuan pelaksanaan pekerjaan. Hasil penilaian menjadi dasar bagi PPK untuk:','a) Memberikan kesempatan kepada Penyedia untuk menyelesaikan pekerjaannya dengan ketentuan sebagai berikut: 1) Pemberian kesempatan kepada Penyedia menyelesaikan pekerjaan sampai dengan 50 (lima puluh) hari kalender; 2) Dalam hal setelah diberikan kesempatan sebagaimana angka 1 di atas, Penyedia masih belum dapat menyelesaikan pekerjaan, PPK dapat: a. Memberikan kesempatan kedua untuk penyelesaian sisa pekerjaan dengan jangka waktu sesuai kebutuhan; atau b. Melakukan pemutusan kontrak dalam hal Penyedia dinilai tidak akan sanggup menyelesaikan pekerjaannya.','b) Pemberian kesempatan kepada Penyedia sebagaimana dimaksud pada angka 1 dan angka 2 huruf a) dituangkan dalam adendum kontrak yang di dalamnya mengatur pengenaan sanksi denda keterlambatan kepada Penyedia dan perpanjangan masa berlaku Jaminan Pelaksanaan (apabila ada).','c) Pemberian kesempatan kepada Penyedia untuk menyelesaikan pekerjaan dapat melampaui tahun anggaran.','d) Tidak memberikan kesempatan kepada Penyedia dan dilanjutkan dengan pemutusan kontrak serta pengenaan sanksi administratif dalam hal antara lain: 1) Penyedia dinilai tidak dapat menyelesaikan pekerjaan; 2) Pekerjaan yang harus segera dipenuhi dan tidak dapat ditunda; atau 3) Penyedia menyatakan tidak sanggup menyelesaikan pekerjaan.']],
+ ['ASURANSI',['a. Apabila dipersyaratkan, penyedia wajib menyediakan asuransi sejak SPK sampai dengan tanggal selesainya pemeliharaan untuk: 1) semua barang dan peralatan yang mempunyai risiko tinggi terjadinya kecelakaan, pelaksanaan pekerjaan, serta pekerja untuk pelaksanaan pekerjaan, atas segala risiko terhadap kecelakaan, kerusakan, kehilangan, serta risiko lain yang tidak dapat diduga; 2) pihak ketiga sebagai akibat kecelakaan di tempat kerjanya; dan','b. Besarnya asuransi sudah diperhitungkan dalam penawaran dan termasuk dalam harga SPK.']],
+ ['PENANGGUNGAN DAN RISIKO',['a. Penyedia berkewajiban untuk melindungi, membebaskan, dan menanggung tanpa batas PPK beserta instansinya terhadap semua bentuk tuntutan, tanggung jawab, kewajiban, kehilangan, kerugian, denda, gugatan atau tuntutan hukum, proses pemeriksaan hukum, dan biaya yang dikenakan terhadap PPK beserta instansinya (kecuali kerugian yang mendasari tuntutan tersebut disebabkan kesalahan atau kelalaian berat PPK) sehubungan dengan klaim yang timbul dari hal-hal berikut terhitung sejak Tanggal Mulai Kerja sampai dengan tanggal penandatanganan berita acara penyerahan akhir: 1) kehilangan atau kerusakan peralatan dan harta benda penyedia dan Personil; 2) cidera tubuh, sakit atau kematian Personil; 3) kehilangan atau kerusakan harta benda, dan cidera tubuh, sakit atau kematian pihak ketiga;','b. Terhitung sejak Tanggal Mulai Kerja sampai dengan tanggal penandatanganan berita acara penyerahan awal, semua risiko kehilangan atau kerusakan Hasil Pekerjaan ini, Bahan dan Perlengkapan merupakan risiko penyedia, kecuali kerugian atau kerusakan tersebut diakibatkan oleh kesalahan atau kelalaian PPK.','c. Pertanggungan asuransi yang dimiliki oleh penyedia tidak membatasi kewajiban penanggungan dalam syarat ini.','d. Kehilangan atau kerusakan terhadap Hasil Pekerjaan atau Bahan yang menyatu dengan Hasil Pekerjaan selama Tanggal Mulai Kerja dan batas akhir Masa Pemeliharaan harus diganti atau diperbaiki oleh penyedia atas tanggungannya sendiri jika kehilangan atau kerusakan tersebut terjadi akibat tindakan atau kelalaian penyedia.']],
+ ['PENGAWASAN DAN PEMERIKSAAN',['PPK berwenang melakukan pengawasan dan pemeriksaan terhadap pelaksanaan pekerjaan yang dilaksanakan oleh penyedia. Apabila diperlukan, PPK dapat memerintahkan kepada pihak ketiga untuk melakukan pengawasan dan pemeriksaan atas semua pelaksanaan pekerjaan yang dilaksanakan oleh penyedia.']],
+ ['PENGUJIAN',['Jika PPK atau Pengawas Pekerjaan memerintahkan penyedia untuk melakukan pengujian Cacat Mutu yang tidak tercantum dalam Spesifikasi Teknis dan Gambar, dan hasil uji coba menunjukkan adanya Cacat Mutu maka penyedia berkewajiban untuk menanggung biaya pengujian tersebut. Jika tidak ditemukan adanya Cacat Mutu maka uji coba tersebut dianggap sebagai Peristiwa Kompensasi.']],
+ ['LAPORAN HASIL PEKERJAAN',['a. Pemeriksaan pekerjaan dilakukan selama pelaksanaan SPK untuk menetapkan volume pekerjaan atau kegiatan yang telah dilaksanakan guna pembayaran hasil pekerjaan. Hasil pemeriksaan pekerjaan dituangkan dalam laporan kemajuan hasil pekerjaan.','b. Untuk merekam kegiatan pelaksanaan kegiatan, PPK dapat menugaskan Pejabat Penerima Hasil Pekerjaan membuat foto-foto dokumentasi pelaksanaan pekerjaan di lokasi pekerjaan.']],
+ ['WAKTU PENYELESAIAN PEKERJAAN',['a. Kecuali SPK diputuskan lebih awal, penyedia berkewajiban untuk memulai pelaksanaan pekerjaan pada Tanggal Mulai Kerja, dan melaksanakan pekerjaan sesuai dengan program mutu, serta menyelesaikan pekerjaan selambat-lambatnya pada Tanggal Penyelesaian yang ditetapkan dalam SPK.','b. Jika pekerjaan tidak selesai pada Tanggal Penyelesaian bukan akibat Keadaan Kahar atau Peristiwa Kompensasi atau karena kesalahan atau kelalaian penyedia maka penyedia dikenakan denda.','c. Jika keterlambatan tersebut semata-mata disebabkan oleh Peristiwa Kompensasi maka PPK dikenakan kewajiban pembayaran ganti rugi. Denda atau ganti rugi tidak dikenakan jika Tanggal Penyelesaian disepakati oleh Para Pihak untuk diperpanjang.','d. Tanggal Penyelesaian yang dimaksud dalam ketentuan ini adalah tanggal penyelesaian semua pekerjaan.']],
+ ['SERAH TERIMA PEKERJAAN',['a. Setelah pekerjaan selesai 100% (seratus perseratus), penyedia mengajukan permintaan secara tertulis kepada PPK untuk penyerahan pekerjaan.','b. Dalam rangka penilaian hasil pekerjaan, PPK menugaskan Pejabat Penerima Hasil Pekerjaan.','c. Pejabat Penerima Hasil Pekerjaan melakukan penilaian terhadap hasil pekerjaan yang telah diselesaikan oleh penyedia. Apabila terdapat kekurangan-kekurangan dan/atau cacat hasil pekerjaan, penyedia wajib memperbaiki/menyelesaikannya, atas perintah PPK.','d. PPK menerima penyerahan pertama pekerjaan setelah seluruh hasil pekerjaan dilaksanakan sesuai dengan ketentuan SPK dan diterima oleh Pejabat Penerima Hasil Pekerjaan.']],
+ ['JAMINAN BEBAS CACAT MUTU/GARANSI',['a. Penyedia dengan jaminan pabrikan dari produsen pabrikan (jika ada) berkewajiban untuk menjamin bahwa selama penggunaan secara wajar oleh PPK, Barang tidak mengandung cacat mutu yang disebabkan oleh tindakan atau kelalaian Penyedia, atau cacat mutu akibat desain, bahan, dan cara kerja.','b. Jaminan bebas cacat mutu ini berlaku sampai dengan 12 (dua belas) bulan setelah serah terima Barang.','c. PPK akan menyampaikan pemberitahuan cacat mutu kepada Penyedia segera setelah ditemukan cacat mutu tersebut selama Masa Layanan Purnajual.','d. Terhadap pemberitahuan cacat mutu oleh PPK, Penyedia berkewajiban untuk memperbaiki atau mengganti Barang dalam jangka waktu yang ditetapkan dalam pemberitahuan tersebut.','e. Jika Penyedia tidak memperbaiki atau mengganti Barang akibat cacat mutu dalam jangka waktu yang ditentukan maka PPK akan menghitung biaya perbaikan yang diperlukan, dan PPK secara langsung atau melalui pihak ketiga yang ditunjuk oleh PPK akan melakukan perbaikan tersebut. Penyedia berkewajiban untuk membayar biaya perbaikan atau penggantian tersebut sesuai dengan klaim yang diajukan secara tertulis oleh PPK. Biaya tersebut dapat dipotong oleh PPK dari nilai tagihan Penyedia.','f. Terlepas dari kewajiban penggantian biaya, PPK dapat memasukkan Penyedia yang lalai memperbaiki cacat mutu ke dalam daftar hitam.']],
+ ['PERUBAHAN SPK',['a. SPK hanya dapat diubah melalui adendum SPK.','b. Perubahan SPK bisa dilaksanakan apabila disetujui oleh para pihak, meliputi: 1) perubahan pekerjaan disebabkan oleh sesuatu hal yang dilakukan oleh para pihak dalam SPK sehingga mengubah lingkup pekerjaan dalam SPK; 2) perubahan jadwal pelaksanaan pekerjaan akibat adanya perubahan pekerjaan; 3) perubahan harga SPK akibat adanya perubahan pekerjaan dan/atau perubahan pelaksanaan pekerjaan.','c. Untuk kepentingan perubahan SPK, PA/KPA dapat membentuk Pejabat Peneliti Pelaksanaan Kontrak atas usul PPK.']],
+ ['PERISTIWA KOMPENSASI',['a. Peristiwa Kompensasi dapat diberikan kepada penyedia dalam hal sebagai berikut: 1) PPK mengubah jadwal yang dapat mempengaruhi pelaksanaan pekerjaan; 2) keterlambatan pembayaran kepada penyedia; 3) PPK tidak memberikan gambar-gambar, spesifikasi dan/atau instruksi sesuai jadwal yang dibutuhkan; 4) penyedia belum bisa masuk ke lokasi sesuai jadwal; 5) PPK menginstruksikan kepada pihak penyedia untuk melakukan pengujian tambahan yang setelah dilaksanakan pengujian ternyata tidak ditemukan kerusakan/kegagalan/penyimpangan; 6) PPK memerintahkan penundaan pelaksanaan pekerjaan; 7) PPK memerintahkan untuk mengatasi kondisi tertentu yang tidak dapat diduga sebelumnya dan disebabkan oleh PPK; 8) ketentuan lain dalam SPK.','b. Jika Peristiwa Kompensasi mengakibatkan pengeluaran tambahan dan/atau keterlambatan penyelesaian pekerjaan maka PPK berkewajiban untuk membayar ganti rugi dan/atau memberikan perpanjangan waktu penyelesaian pekerjaan.','c. Ganti rugi hanya dapat dibayarkan jika berdasarkan data penunjang dan perhitungan kompensasi yang diajukan oleh penyedia kepada PPK, dapat dibuktikan kerugian nyata akibat Peristiwa Kompensasi.','d. Perpanjangan waktu penyelesaian pekerjaan hanya dapat diberikan jika berdasarkan data penunjang dan perhitungan kompensasi yang diajukan oleh penyedia kepada PPK, dapat dibuktikan perlunya tambahan waktu akibat Peristiwa Kompensasi.','e. Penyedia tidak berhak atas ganti rugi dan/atau perpanjangan waktu penyelesaian pekerjaan jika penyedia gagal atau lalai untuk memberikan peringatan dini dalam mengantisipasi atau mengatasi dampak Peristiwa Kompensasi.']],
+ ['PERPANJANGAN WAKTU',['a. Jika terjadi Peristiwa Kompensasi sehingga penyelesaian pekerjaan akan melampaui Tanggal Penyelesaian maka penyedia berhak untuk meminta perpanjangan Tanggal Penyelesaian berdasarkan data penunjang. PPK berdasarkan pertimbangan Pengawas Pekerjaan memperpanjang Tanggal Penyelesaian Pekerjaan secara tertulis. Perpanjangan Tanggal Penyelesaian harus dilakukan melalui adendum SPK jika perpanjangan tersebut mengubah Masa SPK.','b. PPK dapat menyetujui perpanjangan waktu pelaksanaan setelah melakukan penelitian terhadap usulan tertulis yang diajukan oleh penyedia.']],
+ ['PENGHENTIAN DAN PEMUTUSAN SPK',['a. Penghentian SPK dapat dilakukan karena pekerjaan sudah selesai atau terjadi Keadaan Kahar.','b. Dalam hal SPK dihentikan, maka PPK wajib membayar kepada penyedia sesuai dengan prestasi pekerjaan yang telah dicapai, termasuk: 1) biaya langsung pengadaan bahan dan perlengkapan untuk pekerjaan ini. Bahan dan perlengkapan ini harus diserahkan oleh Penyedia kepada PPK, dan selanjutnya menjadi hak milik PPK; 2) biaya langsung pembongkaran dan demobilisasi hasil pekerjaan sementara dan peralatan; 3) biaya langsung demobilisasi personil.','c. Pemutusan SPK dapat dilakukan oleh pihak penyedia atau pihak PPK.','d. Menyimpang dari Pasal 1266 dan 1267 Kitab Undang-Undang Hukum Perdata, pemutusan SPK melalui pemberitahuan tertulis dapat dilakukan apabila: 1) penyedia lalai/cidera janji dalam melaksanakan kewajibannya dan tidak memperbaiki kelalaiannya dalam jangka waktu yang telah ditetapkan; 2) penyedia tanpa persetujuan Pengawas Pekerjaan, tidak memulai pelaksanaan pekerjaan; 3) penyedia menghentikan pekerjaan selama 28 (dua puluh delapan) hari dan penghentian ini tidak tercantum dalam program mutu serta tanpa persetujuan Pengawas Pekerjaan; 4) penyedia berada dalam keadaan pailit; 5) penyedia selama Masa SPK gagal memperbaiki Cacat Mutu dalam jangka waktu yang ditetapkan oleh PPK; 6) denda keterlambatan pelaksanaan pekerjaan akibat kesalahan penyedia sudah melampaui 5% (lima perseratus) dari harga SPK dan PPK menilai bahwa Penyedia tidak akan sanggup menyelesaikan sisa pekerjaan; 7) Pengawas Pekerjaan memerintahkan penyedia untuk menunda pelaksanaan atau kelanjutan pekerjaan, dan perintah tersebut tidak ditarik selama 28 (dua puluh delapan) hari; 8) PPK tidak menerbitkan SPP untuk pembayaran tagihan angsuran sesuai dengan yang disepakati sebagaimana tercantum dalam SPK; 9) penyedia terbukti melakukan KKN, kecurangan dan/atau pemalsuan dalam proses Pengadaan yang diputuskan oleh instansi yang berwenang; dan/atau 10) pengaduan tentang penyimpangan prosedur, dugaan KKN dan/atau pelanggaran persaingan sehat dalam pelaksanaan pengadaan dinyatakan benar oleh instansi yang berwenang.','e. Dalam hal pemutusan SPK dilakukan karena kesalahan penyedia: 1) penyedia membayar denda; dan/atau 2) penyedia dimasukkan dalam Daftar Hitam.','f. Dalam hal pemutusan SPK dilakukan karena PPK terlibat penyimpangan prosedur, melakukan KKN dan/atau pelanggaran persaingan sehat dalam pelaksanaan pengadaan, maka PPK dikenakan sanksi berdasarkan peraturan perundang-undangan.']],
+ ['PEMBAYARAN',['a. Pembayaran prestasi hasil pekerjaan yang disepakati dilakukan oleh PPK, dengan ketentuan: 1) penyedia telah mengajukan tagihan yang dibuktikan dengan ditandatangannya Berita Acara Pemeriksaan Pekerjaan dan Berita Acara Serah Terima Pekerjaan; 2) pembayaran dilakukan melalui mekanisme SPM LS; 3) pembayaran harus dipotong denda (apabila ada), dan pajak.','b. Pembayaran terakhir hanya dilakukan setelah pekerjaan selesai 100% (seratus perseratus) dibuktikan dengan diterbitkan Berita Acara penyerahan pekerjaan. Dengan ketentuan melampirkan jaminan pemeliharaan sebesar 5% dari nilai kontrak sebagai retensi pekerjaan.','c. PPK dalam kurun waktu 7 (tujuh) hari kerja setelah pengajuan permintaan pembayaran dari penyedia harus sudah mengajukan surat permintaan pembayaran kepada Pejabat Penandatangan Surat Perintah Membayar (PPSPM).','d. Bila terdapat ketidaksesuaian dalam perhitungan angsuran, tidak akan menjadi alasan untuk menunda pembayaran. PPK dapat meminta penyedia untuk menyampaikan perhitungan prestasi sementara dengan mengesampingkan hal-hal yang sedang menjadi perselisihan.']],
+ ['DENDA',['Penyedia berkewajiban untuk membayar sanksi finansial berupa Denda sebagai akibat wanprestasi atau cidera janji terhadap kewajiban-kewajiban penyedia dalam SPK ini. PPK mengenakan Denda dengan memotong angsuran pembayaran prestasi pekerjaan penyedia. Pembayaran Denda tidak mengurangi tanggung jawab kontraktual penyedia.']],
+ ['PENYELESAIAN PERSELISIHAN',['PPK dan penyedia berkewajiban untuk berupaya sungguh-sungguh menyelesaikan secara damai semua perselisihan yang timbul dari atau berhubungan dengan SPK ini atau interpretasinya selama atau setelah pelaksanaan pekerjaan. Jika perselisihan tidak dapat diselesaikan secara musyawarah maka perselisihan akan diselesaikan melalui pengadilan negeri dalam wilayah hukum Republik Indonesia.']],
+ ['LARANGAN PEMBERIAN KOMISI',['Penyedia menjamin bahwa tidak satu pun personil satuan kerja PPK telah atau akan menerima komisi atau keuntungan tidak sah lainnya baik langsung maupun tidak langsung dari SPK ini. Penyedia menyetujui bahwa pelanggaran syarat ini merupakan pelanggaran yang mendasar terhadap SPK ini.']]
+];
+
+function docSpk(c){
+  const sp=S.jadwal.spk||{}, un=S.jadwal.undangan||{}, kl=S.jadwal.klar||{}, mu=S.jadwal.mulai||{}, se=S.jadwal.selesai||{};
+  const page1=`<div class="page">${kopHtml()}
+  <div class="doc-title">SURAT PERINTAH KERJA (SPK)</div>
+  <div class="right-head"><div style="min-width:55%">
+    ${kv('SATUAN KERJA',esc(S.proyek.satker))}
+    ${kv('NOMOR','<b>'+esc(sp.no||'')+'</b>')}
+    ${kv('TANGGAL',esc(fmtTgl(sp.tgl)))}
+  </div></div>
+  <div class="reff"><b>NOMOR DAN TANGGAL SURAT UNDANGAN PENGADAAN LANGSUNG :</b><br>&nbsp;&nbsp;Nomor : ${esc(un.no||'')} &nbsp;&nbsp; Tanggal : ${esc(fmtTgl(un.tgl))}</div>
+  <div class="reff"><b>PAKET PEKERJAAN :</b><br><b>&nbsp;&nbsp;${esc(S.proyek.nama)}</b></div>
+  <div class="reff"><b>NOMOR DAN TANGGAL BERITA ACARA KLARIFIKASI DAN NEGOSIASI :</b><br>&nbsp;&nbsp;Nomor : ${esc(kl.no||'')} &nbsp;&nbsp; Tanggal : ${esc(fmtTgl(kl.tgl))}</div>
+  ${kv('Pelaksanaan Kegiatan','<b>'+esc(fmtTgl(mu.tgl))+' s.d '+esc(fmtTgl(se.tgl))+'</b>')}
+  ${kv('SUMBER DANA','Dibebankan pada '+esc(S.proyek.sumberDana)+' Tahun Anggaran '+esc(S.proyek.ta))}
+  ${kv('WAKTU PELAKSANAAN PEKERJAAN','<b>'+esc(num(S.nilai.jangkaWaktu))+' ('+esc(capWords(terbilangNum(S.nilai.jangkaWaktu)))+') hari kalender</b>')}
+  <div style="margin-top:12px"><b>NILAI PEKERJAAN</b>
+  <table class="tb"><thead><tr><th style="width:30px">No.</th><th>Uraian Pekerjaan</th><th style="width:90px">Jumlah Pekerjaan</th><th style="width:120px">Harga Satuan (Rp)</th><th style="width:130px">Nilai Pekerjaan (Rp)</th></tr></thead><tbody>
+  <tr><td class="c">1</td><td>${esc(S.proyek.nama)}</td><td class="c">1 Paket</td><td class="r">${fmtRp(c.negoDpp)}</td><td class="r">${fmtRp(c.negoDpp)}</td></tr>
+  <tr class="tot"><td colspan="4" class="r">Jumlah</td><td class="r">${fmtRp(c.negoDpp)}</td></tr>
+  <tr class="tot"><td colspan="4" class="r">PPN ${esc(num(S.nilai.ppnPct))}%</td><td class="r">${fmtRp(c.klarPpn)}</td></tr>
+  <tr class="tot"><td colspan="4" class="r">Jumlah Bersih</td><td class="r">${fmtRp(c.klarTotal)}</td></tr>
+  <tr class="tot"><td colspan="4" class="r">Di Bulatkan</td><td class="r">${fmtRp(c.kontrak)}</td></tr>
+  <tr><td colspan="5"><b>TERBILANG&nbsp;:</b> ${esc(c.terb.kontrak)}</td></tr>
+  </tbody></table></div>
+  <p class="para small"><b>INSTRUKSI KEPADA PENYEDIA:</b> Penagihan hanya dapat dilakukan setelah penyelesaian pekerjaan yang diperintahkan dalam SPK ini dan dibuktikan dengan Berita Acara Serah Terima. Jika pekerjaan tidak dapat diselesaikan dalam jangka waktu pelaksanaan pekerjaan karena kesalahan atau kelalaian Penyedia maka Penyedia berkewajiban untuk membayar denda kepada PPK sebesar 1/1000 (satu per seribu) dari nilai SPK atau nilai bagian SPK untuk setiap hari keterlambatan.</p>
+  <div class="noline" style="margin-top:8px"><div style="min-width:40%">${esc(fmtTgl(sp.tgl))}</div><div style="min-width:40%;text-align:left">Untuk dan atas nama Penyedia</div></div>
+  ${sigRow([{j:'Pejabat Pembuat Komitmen',materai:true,n:S.pihak.ppkNama,nip:S.pihak.ppkNip},{j:'<b>'+esc(S.pihak.penNama)+'</b>',n:S.pihak.penDirektur,sub:'Direktur'}])}
+  </div>`;
+  const flow=`<div class="page flow">
+  <div class="doc-title">SYARAT UMUM</div>
+  <div class="doc-sub">SURAT PERINTAH KERJA (SPK)</div>
+  ${SPK_PASAL.map((p,i)=>`<div class="pasal"><b class="pj">${i+1}. &nbsp;${esc(p[0])}</b>${p[1].map(t=>`<p class="pline">${esc(t)}</p>`).join('')}</div>`).join('')}
+  </div>`;
+  return page1+flow;
+}
+
+function docRabspk(c){
+  const sp=S.jadwal.spk||{};
+  const rows=c.rows.map((r,i)=>{const it=r.it; const harga=r.hp*c.scale; const pp=harga*c.ppn;
+    if(!(it.s||it.h||it.hp)) return `<tr><td class="c">&nbsp;</td><td><b>${esc(it.u)}</b></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    return `<tr><td class="c">${i+1}</td><td>${esc(it.u)}</td><td class="c">${esc(it.v)}</td><td class="c">${esc(it.s)}</td><td class="r">${fmtRp(harga)}</td><td class="r">${fmtRp(pp)}</td><td class="r">${fmtRp(harga+pp)}</td></tr>`;}).join('');
+  return `<div class="page">
+  <div class="doc-title">RENCANA ANGGARAN BIAYA</div>
+  <div class="doc-sub">( R A B ) — LAMPIRAN SPK</div>
+  ${kv('Nama Pekerjaan','<b>'+esc(S.proyek.nama)+'</b>')}
+  ${kv('Instansi',esc(S.proyek.satker))}
+  ${kv('Sumber Dana',esc(S.proyek.sumberDana)+' Tahun Anggaran '+esc(S.proyek.ta))}
+  ${kv('Lokasi',esc(S.proyek.lokasi))}
+  <table class="tb"><thead><tr><th style="width:26px">NO</th><th>URAIAN PEKERJAAN</th><th style="width:56px">VOL</th><th style="width:56px">SAT</th><th style="width:110px">HARGA SATUAN (Rp)</th><th style="width:100px">PPN (Rp)</th><th style="width:120px">TOTAL HARGA (Rp)</th></tr></thead><tbody>
+  ${rows}
+  <tr class="tot"><td colspan="4" class="r">TOTAL HARGA</td><td class="r">${fmtRp(c.negoDpp)}</td><td class="r">${fmtRp(c.klarPpn)}</td><td class="r">${fmtRp(c.klarTotal)}</td></tr>
+  <tr class="tot"><td colspan="6" class="r">DI BULATKAN</td><td class="r">${fmtRp(c.kontrak)}</td></tr>
+  <tr><td colspan="7"><b>TERBILANG&nbsp;:</b> ${esc(c.terb.kontrak)}</td></tr>
+  </tbody></table>
+  <div class="hint" style="color:#000;font-size:9pt;font-style:italic">Catatan: harga satuan hasil negosiasi dibagi proporsional ke seluruh item sehingga total sama dengan nilai kesepakatan SPK (Nomor ${esc(sp.no||'')}).</div>
+  ${sigRow([{j:'Pejabat Pembuat Komitmen',n:S.pihak.ppkNama,nip:S.pihak.ppkNip},{j:'<b>'+esc(S.pihak.penNama)+'</b>',n:S.pihak.penDirektur,sub:'Direktur'}])}
+  </div>`;
+}
+
+function docBapp(c){
+  const j=S.jadwal.bapp||{}; const p=S.pihak;
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">BERITA ACARA PEMERIKSAAN PEKERJAAN</div>
+  <div class="center" style="margin-bottom:8px">NOMOR : <b>${esc(j.no||'')}</b></div>
+  <p class="para">Pada hari ini ${terbilangTgl(j.tgl)} yang bertandatangan di bawah ini para pihak :</p>
+  <div>${kv('&nbsp;&nbsp;I &nbsp;&nbsp;Nama','<b>'+esc(p.ppkNama)+'</b>'+(p.ppkNip?' &nbsp;NIP. '+esc(p.ppkNip):''))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(S.proyek.satker))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Pejabat Pembuat Komitmen')}</div>
+  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK PERTAMA</b></div>
+  <div style="margin-top:8px">${kv('&nbsp;&nbsp;II &nbsp;Nama','<b>'+esc(p.penDirektur)+'</b>')}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(p.penAlamat))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Direktur '+esc(p.penNama))}</div>
+  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK KEDUA</b></div>
+  <p class="para">Sehubungan dengan Kegiatan <b>${esc(S.proyek.nama)}</b> pada ${esc(S.proyek.satker)} Tahun Anggaran ${esc(S.proyek.ta)}, yang telah selesai dilaksanakan, Pejabat Penerima Barang/Jasa melakukan pemeriksaan atas hasil pekerjaan dimaksud dengan hasil sebagai berikut :</p>
+  <table class="tb"><thead><tr><th style="width:34px">NO</th><th style="width:45%">NAMA PEKERJAAN</th><th style="width:24%">STATUS PENYELESAIAN</th><th>KETERANGAN</th></tr></thead><tbody>
+  <tr><td class="c">1</td><td>${esc(S.proyek.nama)}</td><td class="c">Selesai dilaksanakan</td><td>Telah diselesaikan dengan baik dan sesuai ketentuan dan perjanjian</td></tr>
+  </tbody></table>
+  <p class="para">Demikian Berita Acara ini dibuat dan ditandatangani oleh pihak-pihak yang berkepentingan sebagaimana ketentuan dan kenyataan. Apabila ada hal yang belum ditentukan dan ditemukan akan disesuaikan pada kemudian hari.</p>
+  ${sigRow([{j:'PIHAK PERTAMA',n:p.ppkNama,sub:p.ppkNip?'NIP. '+p.ppkNip:''},{j:'PIHAK KEDUA',n:p.penDirektur,sub:'Direktur'}])}
+  </div>`;
+}
+
+function docBast(c){
+  const j=S.jadwal.bast||{}; const p=S.pihak;
+  const mengetahui=p.kpaNama?sigRow([{j:'Mengetahui,<br>Kuasa Pengguna Anggaran',n:p.kpaNama,nip:p.kpaNip},{top:'&nbsp;'}]):'';
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">BERITA ACARA SERAH TERIMA PEKERJAAN</div>
+  <div class="center" style="margin-bottom:8px">NOMOR : <b>${esc(j.no||'')}</b></div>
+  <p class="para">Pada hari ini ${terbilangTgl(j.tgl)} yang bertandatangan di bawah ini para pihak :</p>
+  <div>${kv('&nbsp;&nbsp;I &nbsp;&nbsp;Nama','<b>'+esc(p.ppkNama)+'</b>'+(p.ppkNip?' &nbsp;NIP. '+esc(p.ppkNip):''))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(S.proyek.satker))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Pejabat Pembuat Komitmen')}</div>
+  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK PERTAMA</b></div>
+  <div style="margin-top:8px">${kv('&nbsp;&nbsp;II &nbsp;Nama','<b>'+esc(p.penDirektur)+'</b>')}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(p.penAlamat))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Direktur '+esc(p.penNama))}</div>
+  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK KEDUA</b></div>
+  <p class="para">PIHAK KEDUA menyerahkan dan PIHAK PERTAMA menerima hak atas kegiatan pengadaan <b>${esc(S.proyek.nama)}</b> pada ${esc(S.proyek.satker)} Tahun Anggaran ${esc(S.proyek.ta)}, sebesar Rp <b>${fmtRp(c.kontrak)},-</b> (<i>${esc(c.terb.kontrak)}</i>).</p>
+  <p class="para">Dengan ditandatangannya Berita Acara Serah Terima ini maka tanggung jawab pengelolaan Barang Milik Negara sebagaimana tersebut beralih dari PIHAK KEDUA kepada PIHAK PERTAMA.</p>
+  <p class="para">Berita Acara Serah Terima Barang Milik Negara ini dibuat dalam rangkap 2 (dua) mempunyai kekuatan hukum yang sama bagi PIHAK PERTAMA dan PIHAK KEDUA.</p>
+  ${sigRow([{j:'PIHAK PERTAMA',n:p.ppkNama,sub:p.ppkNip?'NIP. '+p.ppkNip:''},{j:'PIHAK KEDUA',n:p.penDirektur,sub:'Direktur'}])}
+  ${mengetahui}
+  </div>`;
+}
+
+function docBap(c){
+  const j=S.jadwal.bap||{}, ba=S.jadwal.bast||{}; const p=S.pihak;
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title">BERITA ACARA PEMBAYARAN</div>
+  <div class="center" style="margin-bottom:8px">NOMOR : <b>${esc(j.no||'')}</b></div>
+  <p class="para">Pada hari ini ${terbilangTgl(j.tgl)} yang bertandatangan di bawah ini para pihak :</p>
+  <div>${kv('&nbsp;&nbsp;I &nbsp;&nbsp;Nama','<b>'+esc(p.ppkNama)+'</b>'+(p.ppkNip?' &nbsp;NIP. '+esc(p.ppkNip):''))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(S.proyek.satker))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Pejabat Pembuat Komitmen')}</div>
+  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK PERTAMA</b></div>
+  <div style="margin-top:8px">${kv('&nbsp;&nbsp;II &nbsp;Nama','<b>'+esc(p.penDirektur)+'</b>')}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(p.penAlamat))}
+  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Direktur '+esc(p.penNama))}</div>
+  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK KEDUA</b></div>
+  <div style="margin-top:10px"><b>Berdasarkan Berita Acara Serah Terima :</b>
+  ${kv('Nomor',esc(ba.no||''))}
+  ${kv('Tanggal',esc(fmtTgl(ba.tgl)))}</div>
+  <table class="tb"><thead><tr><th style="width:30px">No</th><th>Uraian Kegiatan</th><th style="width:120px">Nilai Fisik (Rp)</th><th style="width:115px">PPN dipungut (Rp)</th><th style="width:130px">Jumlah setelah Pembulatan (Rp)</th></tr></thead><tbody>
+  <tr><td class="c">1</td><td>Nilai Kontrak</td><td class="r">${fmtRp(c.negoDpp)}</td><td class="r">${fmtRp(c.klarPpn)}</td><td class="r">${fmtRp(c.kontrak)}</td></tr>
+  <tr><td class="c">2</td><td>Pembayaran Uang Muka s/d BAP lalu</td><td class="r">${fmtRp(c.umDpp)}</td><td class="r">${fmtRp(c.ppnUm)}</td><td class="r">${fmtRp(c.um)}</td></tr>
+  <tr><td class="c">3</td><td>Pembayaran Fisik s/d BAP ini</td><td class="r">${fmtRp(c.fisikDpp)}</td><td class="r">${fmtRp(c.ppnFisik)}</td><td class="r">${fmtRp(c.fisik)}</td></tr>
+  <tr class="tot"><td class="c">4</td><td>Total Pembayaran s/d BAP ini</td><td class="r">${fmtRp(c.umDpp+c.fisikDpp)}</td><td class="r">${fmtRp(c.ppnUm+c.ppnFisik)}</td><td class="r">${fmtRp(c.totalBayar)}</td></tr>
+  <tr class="tot"><td class="c">5</td><td>Sisa Kontrak</td><td class="r">-</td><td class="r">-</td><td class="r">${fmtRp(c.sisa)}</td></tr>
+  <tr><td colspan="5"><b>TERBILANG&nbsp;:</b> ${esc(c.terb.fisik)}</td></tr>
+  </tbody></table>
+  <p class="para">PIHAK PERTAMA telah menerima Paket Pekerjaan ${esc(S.proyek.nama)} dari PIHAK KEDUA berdasarkan Berita Acara Serah Terima Hasil Pekerjaan Nomor ${esc(ba.no||'-')} tanggal ${esc(fmtTgl(ba.tgl))}, dan PIHAK KEDUA berhak menerima pembayaran sebesar Rp <b>${fmtRp(c.fisik)},-</b> (${esc(c.terb.fisik)}) setelah dipotong Pajak dari PIHAK PERTAMA melalui ${esc(S.proyek.satker)} dengan melampirkan Jaminan Pemeliharaan sebesar ${esc(num(S.nilai.retensiPct))}% dari Nilai Kontrak atau sebesar Rp ${fmtRp(c.retensi)},-.</p>
+  <p class="para">Berita Acara Pembayaran ini dibuat sebagai bukti yang sah dalam rangkap 2 (dua) mempunyai kekuatan hukum yang sama bagi PIHAK PERTAMA dan PIHAK KEDUA.</p>
+  ${sigRow([{j:'PIHAK PERTAMA',n:p.ppkNama,sub:p.ppkNip?'NIP. '+p.ppkNip:''},{j:'PIHAK KEDUA',n:p.penDirektur,sub:'Direktur'}])}
+  </div>`;
+}
+
+function docTagih(c){
+  const tg=S.jadwal.tagihan||{}, bp=S.jadwal.bapp||{}, ba=S.jadwal.bast||{}, bap=S.jadwal.bap||{};
+  const kota=S.misc.tagihKota||S.proyek.kota||'';
+  return `<div class="page">${companyHeader()}
+  <div class="noline"><div style="min-width:40%"></div><div style="min-width:40%;text-align:right">${esc(kota)}, ${fmtTgl(tg.tgl)}</div></div>
+  <div style="margin-top:8px">${kv('Yth.','Pejabat Pembuat Komitmen')}</div>
+  ${kv('','<b>'+esc(S.proyek.satker)+'</b>')}
+  ${kv('di',esc(S.proyek.alamat))}
+  <p class="para">Sehubungan dengan telah selesainya pekerjaan <b>${esc(S.proyek.nama)}</b> pada ${esc(S.proyek.satker)} berdasarkan :</p>
+  <ol class="num">
+    <li>Berita Acara Pemeriksaan Pekerjaan (BAPP) Nomor ${esc(bp.no||'-')} tanggal ${esc(fmtTgl(bp.tgl))}</li>
+    <li>Berita Acara Serah Terima Pekerjaan (BAST) Nomor ${esc(ba.no||'-')} tanggal ${esc(fmtTgl(ba.tgl))}</li>
+    <li>Berita Acara Pembayaran (BAP) Nomor ${esc(bap.no||'-')} tanggal ${esc(fmtTgl(bap.tgl))}</li>
+  </ol>
+  <p class="para">Kami selaku rekanan pelaksana paket pekerjaan dimaksud mengajukan tagihan pembayaran sebagaimana dimaksud sebesar :</p>
+  <table class="tb"><tbody>
+  <tr><td style="width:34px" class="c">1</td><td>Nilai Paket pekerjaan</td><td style="width:56px" class="c">Rp</td><td style="width:150px" class="r"><b>${fmtRp(c.kontrak)}</b>,-</td></tr>
+  <tr><td class="c">2</td><td>Tagihan sebelumnya</td><td class="c">Rp</td><td class="r">${fmtRp(c.um)},-</td></tr>
+  <tr><td class="c">3</td><td><b>Tagihan sekarang</b></td><td class="c">Rp</td><td class="r"><b>${fmtRp(c.fisik)}</b>,-</td></tr>
+  <tr><td class="c">4</td><td>Sisa tagihan</td><td class="c">Rp</td><td class="r">${fmtRp(c.sisa)},-</td></tr>
+  <tr><td colspan="4"><b>TERBILANG&nbsp;:</b> ${esc(c.terb.fisik)}</td></tr>
+  </tbody></table>
+  <p class="para">Demikian disampaikan, atas perhatiannya kami ucapkan terima kasih.</p>
+  ${sigRow([{top:'&nbsp;'},{top:'Hormat kami,',j:'<b>'+esc(S.pihak.penNama)+'</b>',n:S.pihak.penDirektur,sub:'Direktur'}])}
+  </div>`;
+}
+
+function docKuitansi(c){
+  const tg=S.jadwal.tagihan||{}; const p=S.pihak;
+  const bend=p.bendaharaNama?sigRow([{top:'&nbsp;'},{j:'Lunas dibayar tgl ________________<br>Bendahara Pengeluaran',n:p.bendaharaNama}]):'';
+  return `<div class="page">${kopHtml()}
+  <div class="right-head"><div style="min-width:55%">
+    ${kv('TAHUN ANGGARAN',esc(S.proyek.ta))}
+    ${kv('NOMOR BUKTI',esc(S.misc.kuitansiNo||'-'))}
+    ${kv('AKUN',esc(S.misc.kuitansiAkun||'-'))}
+  </div></div>
+  <div class="doc-title" style="font-size:16pt;letter-spacing:6px;margin-top:24px">K U I T A N S I</div>
+  <div style="margin-top:16px">
+  ${kv('Sudah terima dari','Kuasa Pengguna Anggaran / Pejabat Pembuat Komitmen <b>'+esc(S.proyek.satker)+'</b>')}
+  ${kv('Jumlah Uang','Rp <b>'+fmtRp(c.fisik)+',-</b>')}
+  ${kv('Terbilang','<i>'+esc(c.terb.fisik)+'</i>')}
+  ${kv('Untuk Pembayaran','Pembayaran belanja '+esc(S.nilai.lingkup)+' berupa <b>'+esc(S.proyek.nama)+'</b>')}
+  </div>
+  <div class="noline" style="margin-top:40px"><div style="min-width:45%">${esc(S.proyek.kota||'')}, ${fmtTgl(tg.tgl)}</div><div style="min-width:45%">&nbsp;</div></div>
+  ${sigRow([{top:'Hormat Kami,',j:'<b>'+esc(p.penNama)+'</b>',n:p.penDirektur,sub:'Direktur'},{j:'Mengetahui/Menyetujui,<br>Pejabat Pembuat Komitmen',n:p.ppkNama,nip:p.ppkNip}])}
+  ${sigRow([{j:'Barang/pekerjaan tersebut telah diterima/diselesaikan dengan lengkap dan baik<br><br>Pegawai/Pejabat Pemeriksa Barang',n:p.terimaNama,nip:p.terimaNip},{top:'&nbsp;'}])}
+  ${bend}
+  </div>`;
+}
+
+/* ============================================================
+   DOKUMEN: PAKTA INTEGRITAS (3 halaman: PPK, PBJ, Penyedia)
+============================================================ */
+function paktaPage(role){
+  const p=S.pihak, pr=S.proyek;
+  let nama, jabatan, untuk, ttdLabel;
+  if(role==='ppk'){ nama=p.ppkNama; jabatan=p.ppkJabatan||'Pejabat Pembuat Komitmen'; untuk='Pejabat Pembuat Komitmen '+pr.satker; ttdLabel='PEJABAT PEMBUAT KOMITMEN'; }
+  else if(role==='pbj'){ nama=p.pbjNama; jabatan=p.pbjJabatan||'Pejabat Pengadaan'; untuk='Pejabat Pengadaan '+pr.satker; ttdLabel='PEJABAT PENGADAAN'; }
+  else { nama=p.penDirektur; jabatan='Direktur'; untuk=p.penNama; ttdLabel='DIREKTUR'; }
+  const j=S.jadwal.hps||{};
+  return `<div class="page">${kopHtml()}
+  <div class="doc-title" style="letter-spacing:1px">PAKTA INTEGRITAS</div>
+  <p class="para ni" style="margin-bottom:4px">Saya yang bertandatangan di bawah ini:</p>
+  ${kv('Nama','<b>'+esc(nama||'')+'</b>')}
+  ${kv('Jabatan',esc(jabatan||''))}
+  ${kv('Bertindak untuk dan Atas<br>Nama',esc(untuk||''))}
+  <p class="para" style="margin-top:12px">Dalam rangka pengadaan pekerjaan <b>${esc(pr.nama)}</b> pada ${esc(pr.satker)}, dengan menyatakan bahwa:</p>
+  <ol class="num">
+    <li>Tidak akan melakukan praktek Korupsi, Kolusi, dan Nepotisme (KKN);</li>
+    <li>Akan melaporkan kepada pihak yang berwajib/berwenang dan/atau LKPP apabila mengetahui ada indikasi KKN di dalam proses pengadaan ini;</li>
+    <li>Akan mengikuti proses pengadaan secara bersih, transparan dan profesional untuk memberikan hasil kerja terbaik sesuai ketentuan peraturan perundang-undangan;</li>
+    <li>Apabila melanggar hal-hal yang telah saya nyatakan dalam PAKTA INTEGRITAS ini, bersedia menerima sanksi administratif, menerima sanksi pencantuman dalam daftar Daftar Hitam, digugat secara perdata dan/atau dilaporkan secara pidana.</li>
+  </ol>
+  <table class="sig" style="margin-top:20px"><tr><td style="width:50%">&nbsp;</td><td style="width:50%">
+    <div class="sj">${esc(pr.kota||'')}, ${fmtTgl(j.tgl)}</div>
+    <div class="sj">${esc(ttdLabel)}</div>
+    <div class="sname">${esc(nama||'')}</div>
+  </td></tr></table>
+  </div>`;
+}
+function docPakta(c){
+  return paktaPage('ppk')+paktaPage('pbj')+paktaPage('penyedia');
+}
+
+/* ============================================================
+   REGISTRI DOKUMEN & INISIALISASI
+============================================================ */
+const DOCS=[
+ {id:'sprint',t:'Surat Perintah PPK (Sprint)',f:docSprint},
+ {id:'hps1',t:'Kertas Kerja Survey HPS',f:docHps1},
+ {id:'hps',t:'Harga Perkiraan Sendiri (HPS)',f:docHps},
+ {id:'pakta',t:'Pakta Integritas (PPK, PBJ & Penyedia)',f:docPakta},
+ {id:'und',t:'Undangan Calon Penyedia',f:docUnd},
+ {id:'penawaran',t:'Surat Penawaran Penyedia',f:docPenawaran},
+ {id:'rab',t:'RAB Lampiran Penawaran',f:docRab},
+ {id:'eva',t:'BA Evaluasi Dok. Kualifikasi',f:docEva},
+ {id:'klar',t:'BA Klarifikasi & Negosiasi',f:docKlar},
+ {id:'lamp',t:'Lampiran Hasil Negosiasi',f:docLamp},
+ {id:'tetap',t:'Penetapan Penyedia',f:docTetap},
+ {id:'peng',t:'Pengumuman Penyedia',f:docPeng},
+ {id:'spk',t:'SPK + Syarat Umum (26 pasal)',f:docSpk},
+ {id:'rabspk',t:'RAB Lampiran SPK',f:docRabspk},
+ {id:'bapp',t:'BAPP (BA Pemeriksaan)',f:docBapp},
+ {id:'bast',t:'BAST (BA Serah Terima)',f:docBast},
+ {id:'bap',t:'BAP (BA Pembayaran)',f:docBap},
+ {id:'tagih',t:'Surat Tagihan',f:docTagih},
+ {id:'kuitansi',t:'Kuitansi',f:docKuitansi}
+];
+
+function bindFormOnce(){
+  const el=$('#input');
+  el.addEventListener('click',e=>{
+    const h=e.target.closest('h3'); if(h&&!e.target.matches('button')) h.parentElement.classList.toggle('open');
+    const tb=e.target.closest('[data-tab]'); if(tb){ CURTAB=tb.dataset.tab; buildForm(); return; }
+    const rs=e.target.closest('[data-refsave]'); if(rs){ saveRef(rs.dataset.refsave); return; }
+    const ru=e.target.closest('[data-refuse]'); if(ru){ applyRef(ru.dataset.refuse, ru.dataset.refuseid); return; }
+    const rd=e.target.closest('[data-refdel]'); if(rd){ delRef(rd.dataset.refdel, rd.dataset.refdelid); return; }
+    const sn=e.target.closest('[data-snap]'); if(sn){ saveSnapshot(); return; }
+    const os=e.target.closest('[data-open-snap]'); if(os){ openSnapshot(os.dataset.openSnap); return; }
+    const ds=e.target.closest('[data-del-snap]'); if(ds){ delSnapshot(ds.dataset.delSnap); return; }
+  });
+  el.addEventListener('input',onFormInput);
+  el.addEventListener('change',onFormChange);
+}
+function init(){
+  buildForm(); renderItems(); renderJadwal(); buildList(); refresh(false);
+  saveNow(); apiCheck();
+}
+bindFormOnce();
+init();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b4a5019c73afeb',t:'MTc5NzQ5NzA1Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b4a5019c73afeb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
