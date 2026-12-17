@@ -95,10 +95,14 @@ hr.kop2{border:0;border-top:1px solid #000;margin:0 0 12px}
 .kv .v{display:table-cell;vertical-align:top}
 .para{text-align:justify;text-indent:2.4em;margin:10px 0}
 .para.ni{text-indent:0}
-ol.num{margin:8px 0 8px 22px;padding:0}
-ol.num li{margin:4px 0;text-align:justify}
-ul.sub{margin:4px 0 4px 18px;padding:0}
+ol.num{margin:8px 0;padding:0 0 0 20px}
+ol.num li{margin:3px 0;text-align:justify}
+ul.sub{margin:3px 0 3px 16px;padding:0}
 ul.sub li{margin:2px 0;text-align:justify}
+table.pihak{width:100%;border-collapse:collapse;page-break-inside:avoid;break-inside:avoid;margin:6px 0 0}
+.pihak td{vertical-align:top;padding:0}
+.pihak td.pn{width:20px}
+.sebut{margin:1px 0 10px 24px;font-style:italic}
 table.tb{width:100%;border-collapse:collapse;margin:10px 0}
 .tb th,.tb td{border:1px solid #000;padding:4px 6px;font-size:10.5pt;vertical-align:top}
 .tb th{text-align:center;background:#eef2f7}
@@ -853,15 +857,23 @@ function kopHtml(){
   }
   return inner+`<hr class="kop"><hr class="kop2">`;
 }
-function kv(l,v){ return `<div class="kv"><div class="l">${esc(l)}</div><div class="c">:</div><div class="v">${v??''}</div></div>`; }
+function kv(l,v){ return `<div class="kv"><div class="l">${l??''}</div><div class="c">:</div><div class="v">${v??''}</div></div>`; }
 function dateRight(key){ const j=S.jadwal[key]||{}; return `<div class="noline"><div style="min-width:40%"></div><div style="min-width:40%;text-align:right">${esc(S.proyek.kota||'')}, ${fmtTgl(j.tgl)}</div></div>`; }
 function sigRow(cells){
   return `<table class="sig"><tr>${cells.map(c=>`<td>${c.top?`<div>${c.top}</div>`:''}
-  <div class="sj">${esc(c.j||'')}</div>
+  <div class="sj">${c.j||''}</div>
   ${c.materai?'<div class="materai">Materai<br>Rp 6.000,-</div>':''}
   ${c.n?`<div class="sname">${esc(c.n)}</div>`:''}
   ${c.nip?`<div class="snip">NIP. ${esc(c.nip)}</div>`:''}
   ${c.sub?`<div class="snip">${esc(c.sub)}</div>`:''}</td>`).join('')}</tr></table>`;
+}
+/* Blok para pihak yang rapi: nomor sejajar, label:nilai rapat */
+function pihakBlock(no,nama,nip,jabatan,alamat,label){
+  return `<table class="pihak"><tr><td class="pn">${no}.</td><td>
+  ${kv('Nama','<b>'+esc(nama||'')+'</b>'+(nip?'&nbsp;&nbsp;&nbsp;NIP. '+esc(nip):''))}
+  ${kv('Jabatan',esc(jabatan||''))}
+  ${kv('Alamat',esc(alamat||''))}</td></tr></table>
+  <div class="sebut">Selanjutnya disebut sebagai <b>${esc(label)}</b></div>`;
 }
 function companyHeader(){
   const p=S.pihak;
@@ -1054,14 +1066,8 @@ function docKlar(c){
   <div class="doc-title">BERITA ACARA KLARIFIKASI DAN NEGOSIASI HARGA PENAWARAN</div>
   <div class="center" style="margin-bottom:10px">NOMOR : <b>${esc(j.no||'')}</b></div>
   <p class="para">Pada hari ini ${terbilangTgl(j.tgl)}, Kami yang bertanda tangan di bawah ini :</p>
-  <div>1. ${kv('Nama','<b>'+esc(p.pbjNama)+'</b>' + (p.pbjNip?' &nbsp;NIP. '+esc(p.pbjNip):''))}
-  ${kv('&nbsp;&nbsp;&nbsp;Jabatan','Pejabat Pengadaan Barang/Jasa')}
-  ${kv('&nbsp;&nbsp;&nbsp;Alamat',esc(S.proyek.satker))}</div>
-  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut <b>PIHAK PERTAMA</b></div>
-  <div style="margin-top:10px">2. ${kv('Nama','<b>'+esc(p.penDirektur)+'</b>')}
-  ${kv('&nbsp;&nbsp;&nbsp;Jabatan','Direktur '+esc(p.penNama))}
-  ${kv('&nbsp;&nbsp;&nbsp;Alamat',esc(p.penAlamat))}</div>
-  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut <b>PIHAK KEDUA</b></div>
+  ${pihakBlock(1,p.pbjNama,p.pbjNip,'Pejabat Pengadaan Barang/Jasa',S.proyek.satker,'PIHAK PERTAMA')}
+  ${pihakBlock(2,p.penDirektur,'','Direktur '+p.penNama,p.penAlamat,'PIHAK KEDUA')}
   <p class="para">Dengan ini menyatakan bahwa kedua belah pihak sepakat untuk melakukan Klarifikasi dan Negosiasi Pekerjaan <b>${esc(S.proyek.nama)}</b> ${esc(S.proyek.satker)} ${esc(S.proyek.ta)} dengan hasil sebagai berikut (terlampir) :</p>
   <p class="para">Demikian Berita Acara ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana perlunya.</p>
   ${sigRow([{j:'PIHAK PERTAMA',n:p.pbjNama,sub:p.pbjNip?'NIP. '+p.pbjNip:''},{j:'PIHAK KEDUA',n:p.penDirektur,sub:'Direktur '+p.penNama}])}
@@ -1251,14 +1257,8 @@ function docBapp(c){
   <div class="doc-title">BERITA ACARA PEMERIKSAAN PEKERJAAN</div>
   <div class="center" style="margin-bottom:8px">NOMOR : <b>${esc(j.no||'')}</b></div>
   <p class="para">Pada hari ini ${terbilangTgl(j.tgl)} yang bertandatangan di bawah ini para pihak :</p>
-  <div>${kv('&nbsp;&nbsp;I &nbsp;&nbsp;Nama','<b>'+esc(p.ppkNama)+'</b>'+(p.ppkNip?' &nbsp;NIP. '+esc(p.ppkNip):''))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(S.proyek.satker))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Pejabat Pembuat Komitmen')}</div>
-  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK PERTAMA</b></div>
-  <div style="margin-top:8px">${kv('&nbsp;&nbsp;II &nbsp;Nama','<b>'+esc(p.penDirektur)+'</b>')}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(p.penAlamat))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Direktur '+esc(p.penNama))}</div>
-  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK KEDUA</b></div>
+  ${pihakBlock('I',p.ppkNama,p.ppkNip,'Pejabat Pembuat Komitmen',S.proyek.satker,'PIHAK PERTAMA')}
+  ${pihakBlock('II',p.penDirektur,'','Direktur '+p.penNama,p.penAlamat,'PIHAK KEDUA')}
   <p class="para">Sehubungan dengan Kegiatan <b>${esc(S.proyek.nama)}</b> pada ${esc(S.proyek.satker)} Tahun Anggaran ${esc(S.proyek.ta)}, yang telah selesai dilaksanakan, Pejabat Penerima Barang/Jasa melakukan pemeriksaan atas hasil pekerjaan dimaksud dengan hasil sebagai berikut :</p>
   <table class="tb"><thead><tr><th style="width:34px">NO</th><th style="width:45%">NAMA PEKERJAAN</th><th style="width:24%">STATUS PENYELESAIAN</th><th>KETERANGAN</th></tr></thead><tbody>
   <tr><td class="c">1</td><td>${esc(S.proyek.nama)}</td><td class="c">Selesai dilaksanakan</td><td>Telah diselesaikan dengan baik dan sesuai ketentuan dan perjanjian</td></tr>
@@ -1275,14 +1275,8 @@ function docBast(c){
   <div class="doc-title">BERITA ACARA SERAH TERIMA PEKERJAAN</div>
   <div class="center" style="margin-bottom:8px">NOMOR : <b>${esc(j.no||'')}</b></div>
   <p class="para">Pada hari ini ${terbilangTgl(j.tgl)} yang bertandatangan di bawah ini para pihak :</p>
-  <div>${kv('&nbsp;&nbsp;I &nbsp;&nbsp;Nama','<b>'+esc(p.ppkNama)+'</b>'+(p.ppkNip?' &nbsp;NIP. '+esc(p.ppkNip):''))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(S.proyek.satker))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Pejabat Pembuat Komitmen')}</div>
-  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK PERTAMA</b></div>
-  <div style="margin-top:8px">${kv('&nbsp;&nbsp;II &nbsp;Nama','<b>'+esc(p.penDirektur)+'</b>')}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(p.penAlamat))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Direktur '+esc(p.penNama))}</div>
-  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK KEDUA</b></div>
+  ${pihakBlock('I',p.ppkNama,p.ppkNip,'Pejabat Pembuat Komitmen',S.proyek.satker,'PIHAK PERTAMA')}
+  ${pihakBlock('II',p.penDirektur,'','Direktur '+p.penNama,p.penAlamat,'PIHAK KEDUA')}
   <p class="para">PIHAK KEDUA menyerahkan dan PIHAK PERTAMA menerima hak atas kegiatan pengadaan <b>${esc(S.proyek.nama)}</b> pada ${esc(S.proyek.satker)} Tahun Anggaran ${esc(S.proyek.ta)}, sebesar Rp <b>${fmtRp(c.kontrak)},-</b> (<i>${esc(c.terb.kontrak)}</i>).</p>
   <p class="para">Dengan ditandatangannya Berita Acara Serah Terima ini maka tanggung jawab pengelolaan Barang Milik Negara sebagaimana tersebut beralih dari PIHAK KEDUA kepada PIHAK PERTAMA.</p>
   <p class="para">Berita Acara Serah Terima Barang Milik Negara ini dibuat dalam rangkap 2 (dua) mempunyai kekuatan hukum yang sama bagi PIHAK PERTAMA dan PIHAK KEDUA.</p>
@@ -1297,14 +1291,8 @@ function docBap(c){
   <div class="doc-title">BERITA ACARA PEMBAYARAN</div>
   <div class="center" style="margin-bottom:8px">NOMOR : <b>${esc(j.no||'')}</b></div>
   <p class="para">Pada hari ini ${terbilangTgl(j.tgl)} yang bertandatangan di bawah ini para pihak :</p>
-  <div>${kv('&nbsp;&nbsp;I &nbsp;&nbsp;Nama','<b>'+esc(p.ppkNama)+'</b>'+(p.ppkNip?' &nbsp;NIP. '+esc(p.ppkNip):''))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(S.proyek.satker))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Pejabat Pembuat Komitmen')}</div>
-  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK PERTAMA</b></div>
-  <div style="margin-top:8px">${kv('&nbsp;&nbsp;II &nbsp;Nama','<b>'+esc(p.penDirektur)+'</b>')}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alamat',esc(p.penAlamat))}
-  ${kv('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Jabatan','Direktur '+esc(p.penNama))}</div>
-  <div style="margin-left:14px;font-style:italic">Selanjutnya disebut sebagai <b>PIHAK KEDUA</b></div>
+  ${pihakBlock('I',p.ppkNama,p.ppkNip,'Pejabat Pembuat Komitmen',S.proyek.satker,'PIHAK PERTAMA')}
+  ${pihakBlock('II',p.penDirektur,'','Direktur '+p.penNama,p.penAlamat,'PIHAK KEDUA')}
   <div style="margin-top:10px"><b>Berdasarkan Berita Acara Serah Terima :</b>
   ${kv('Nomor',esc(ba.no||''))}
   ${kv('Tanggal',esc(fmtTgl(ba.tgl)))}</div>
@@ -1453,5 +1441,5 @@ function init(){
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b4a5019c73afeb',t:'MTc5NzQ5NzA1Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b4a5019c73afeb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b4db49de5bc15c',t:'MTc5NzQ5OTI3NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b4db49de5bc15c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
