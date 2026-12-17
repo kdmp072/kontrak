@@ -706,12 +706,43 @@ function refTabHtml(){
 
 function savedTabHtml(){
   const rows=(S.saved||[]);
-  return `<div class="hint lib"><b>Proyek tersimpan</b> = snapshot proyek yang pernah Anda input. Simpan setiap proyek di sini agar mudah dibuka kembali di lain waktu — referensi &amp; snapshot tersimpan di browser, dan ikut ke server D1 bila tombol <b>Simpan ke Server</b> dipakai.</div>
-  <section class="card open"><h3>🗄 Daftar Proyek Tersimpan <span style="font-weight:400;color:#94a3b8">(${rows.length})</span><div class="car">▶</div></h3><div class="f">
+  const srvSec=API_OK?`
+  <section class="card open"><h3>☁ Proyek di Server (D1) <span style="font-weight:400;color:#94a3b8" id="srvCount2"></span><div class="car">▶</div></h3><div class="f">
+    <div class="hint">Proyek yang disimpan dengan tombol <b>Simpan ke Server</b> (bar atas). Terbuka dari komputer mana pun.</div>
+    <table class="libt"><thead><tr><th>Nama Proyek</th><th style="width:120px">Diperbarui</th><th style="width:140px">Aksi</th></tr></thead><tbody id="srvTbody">
+    <tr><td colspan="3" style="color:#94a3b8">Memuat…</td></tr>
+    </tbody></table></div></section>`:'';
+  return `<div class="hint lib"><b>Proyek tersimpan</b> terdiri dari dua tempat:<br>
+  ☁ <b>Server (D1)</b> — hasil tombol <b>Simpan ke Server</b>; bisa dibuka dari komputer/HP mana pun lewat URL aplikasi.<br>
+  🗄 <b>Snapshot lokal</b> — salinan di browser ini; buat dengan tombol di bawah. Keduanya bisa dibuka kembali kapan saja.</div>
+  ${srvSec}
+  <section class="card open"><h3>🗄 Snapshot di Browser Ini <span style="font-weight:400;color:#94a3b8">(${rows.length})</span><div class="car">▶</div></h3><div class="f">
     <button type="button" class="btn big" data-snap>💾 Simpan snapshot proyek aktif sekarang</button>
     <table class="libt"><thead><tr><th>Nama Proyek</th><th style="width:120px">Disimpan</th><th style="width:140px">Aksi</th></tr></thead><tbody>
-    ${rows.map(s=>`<tr><td>${esc(s.nama)}</td><td class="small">${esc((s.ts||'').slice(0,16).replace('T',' '))}</td><td><button type="button" class="mini" data-open-snap="${esc(s.id)}">Buka</button> <button type="button" class="mini danger" data-del-snap="${esc(s.id)}">✕</button></td></tr>`).join('')||'<tr><td colspan="3" style="color:#94a3b8">Belum ada snapshot</td></tr>'}
+    ${rows.map(s=>`<tr><td>${esc(s.nama)}</td><td class="small">${esc((s.ts||'').slice(0,16).replace('T',' '))}</td><td><button type="button" class="mini" data-open-snap="${esc(s.id)}">Buka</button> <button type="button" class="mini danger" data-del-snap="${esc(s.id)}">✕</button></td></tr>`).join('')||'<tr><td colspan="3" style="color:#94a3b8">Belum ada snapshot — buat dengan tombol di atas</td></tr>'}
     </tbody></table></div></section>`;
+}
+
+async function fillSrvTable(){
+  const tb=$('#srvTbody'); if(!tb) return;
+  try{
+    const r=await fetch('/api/projects',{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json(); const arr=Array.isArray(j)?j:(j&&j.results)||[];
+    SRV_COUNT=arr.length; updateStatus();
+    const cnt=$('#srvCount2'); if(cnt) cnt.textContent='('+arr.length+')';
+    tb.innerHTML=arr.length? arr.map(p=>`<tr><td>${esc(p.nama||p.id)}</td><td class="small">${esc((p.updated_at||'').slice(0,16).replace('T',' '))}</td><td><button type="button" class="mini" data-open-srv="${esc(p.id)}">Buka</button> <button type="button" class="mini danger" data-del-srv="${esc(p.id)}">✕</button></td></tr>`).join('') : '<tr><td colspan="3" style="color:#94a3b8">Belum ada proyek di server — pakai tombol "Simpan ke Server" di bar atas</td></tr>';
+  }catch(e){ tb.innerHTML=`<tr><td colspan="3" style="color:#b91c1c">Gagal memuat daftar server: ${esc(e.message)}</td></tr>`; }
+}
+async function delServer(id){
+  confirmAsk('Hapus proyek ini dari server (D1)? Tindakan ini tidak bisa dibatalkan.', async ()=>{
+    try{
+      const r=await fetch('/api/projects/'+encodeURIComponent(id),{method:'DELETE'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      toast('Proyek dihapus dari server');
+      apiList(); if(CURTAB==='saved'){ buildForm(); }
+    }catch(e){ toast('Gagal hapus di server: '+e.message); }
+  });
 }
 
 function buildForm(){
@@ -719,7 +750,7 @@ function buildForm(){
   el.innerHTML=`<div id="tabs">${TABS.map(([k,l])=>`<button type="button" class="tabbtn${k===CURTAB?' on':''}" data-tab="${k}">${l}</button>`).join('')}</div><div id="inputBody"></div>`;
   const body=$('#inputBody');
   if(CURTAB==='ref'){ body.innerHTML=refTabHtml(); return; }
-  if(CURTAB==='saved'){ body.innerHTML=savedTabHtml(); return; }
+  if(CURTAB==='saved'){ body.innerHTML=savedTabHtml(); if(API_OK) fillSrvTable(); return; }
   body.innerHTML=`<section class="card open"><h3>❓ Cara Pakai<div class="car">▶</div></h3><div class="f">
     <div class="hint" style="font-size:11.5px;line-height:1.55;color:#334155">
     1. Isi <b>Data Proyek</b>, <b>Para Pihak</b>, <b>Nilai</b>, <b>Rincian</b>, dan <b>Register Dokumen</b> — atau pilih cepat dari kotak <b>📚 Referensi</b>.<br>
@@ -1809,6 +1840,8 @@ function bindFormOnce(){
     const sn=e.target.closest('[data-snap]'); if(sn){ saveSnapshot(); return; }
     const os=e.target.closest('[data-open-snap]'); if(os){ openSnapshot(os.dataset.openSnap); return; }
     const ds=e.target.closest('[data-del-snap]'); if(ds){ delSnapshot(ds.dataset.delSnap); return; }
+    const os2=e.target.closest('[data-open-srv]'); if(os2){ apiLoad(os2.dataset.openSrv); return; }
+    const ds2=e.target.closest('[data-del-srv]'); if(ds2){ delServer(ds2.dataset.delSrv); return; }
   });
   el.addEventListener('input',onFormInput);
   el.addEventListener('change',onFormChange);
@@ -1820,5 +1853,5 @@ function init(){
 bindFormOnce();
 init();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b545a458b4aa09',t:'MTc5NzUwMzYzMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b545a458b4aa09',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6b54d302adc4573',t:'MTc5NzUwMzk0MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6b54d302adc4573',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
